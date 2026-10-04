@@ -409,7 +409,8 @@ fdm_client(struct fdm *fdm, int fd, int events, void *data)
         conf != NULL ? conf : server->conf,
         server->fdm, server->reaper, server->wayl, footclient_exe, cwd, token,
         NULL, cdata.slave_argc, slave_argv, (const char *const *)envp,
-        cdata.foot_argc, (const char **)foot_argv, &term_shutdown_handler, instance);
+        cdata.foot_argc, (const char **)foot_argv, NULL,
+        &term_shutdown_handler, instance);
 
     if (instance->terminal == NULL) {
         LOG_ERR("failed to instantiate new terminal");

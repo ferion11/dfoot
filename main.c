@@ -664,7 +664,7 @@ main(int argc, char *const *argv)
 
     if (!as_server && (term = term_init(
                            &conf, fdm, reaper, wayl, get_foot_exe(), cwd, token, pty_path,
-                           argc, argv, NULL, foot_argc, foot_argv,
+                           argc, argv, NULL, foot_argc, foot_argv, NULL,
                            &term_shutdown_cb, &shutdown_ctx)) == NULL) {
         goto out;
     }

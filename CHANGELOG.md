@@ -1,5 +1,6 @@
 # Changelog
 
+* [Unreleased](#unreleased)
 * [1.29.0](#1-29-0)
 * [1.28.0](#1-28-0)
 * [1.27.0](#1-27-0)
@@ -69,6 +70,29 @@
 * [1.2.2](#1-2-2)
 * [1.2.1](#1-2-1)
 * [1.2.0](#1-2-0)
+
+
+## Unreleased
+### Added
+
+* Tabs. New key bindings: `tab-new` (default `Control+Shift+t`),
+  `tab-close` (default `Control+Shift+w`), `tab-next` (default
+  `Control+Next`), `tab-prev` (default `Control+Prior`), and
+  `tab-goto-1` .. `tab-goto-9`. A tab bar is shown when a window has
+  more than one tab.
+
+
+### Changed
+
+* The `quit` key binding, and closing the window, now closes all tabs
+  in the window.
+
+
+### Deprecated
+### Removed
+### Fixed
+### Security
+### Contributors
 
 
 ## 1.29.0
