@@ -2324,6 +2324,11 @@ wayl_win_destroy(struct wl_window *win)
         wl_surface_commit(win->tab_bar.surface.surface.surf);
     }
 
+    if (win->scrollbar.surface.surface.surf != NULL) {
+        wl_surface_attach(win->scrollbar.surface.surface.surf, NULL, 0, 0);
+        wl_surface_commit(win->scrollbar.surface.surface.surf);
+    }
+
     /* Scrollback search */
     if (win->search.surface.surf != NULL) {
         wl_surface_attach(win->search.surface.surf, NULL, 0, 0);
@@ -2367,6 +2372,7 @@ wayl_win_destroy(struct wl_window *win)
     wayl_win_subsurface_destroy(&win->render_timer);
     wayl_win_subsurface_destroy(&win->overlay);
     wayl_win_subsurface_destroy(&win->tab_bar.surface);
+    wayl_win_subsurface_destroy(&win->scrollbar.surface);
     fcft_destroy(win->tab_bar.font);
     tll_free(win->tabs);
 
@@ -2377,6 +2383,7 @@ wayl_win_destroy(struct wl_window *win)
     shm_purge(term->render.chains.url);
     shm_purge(term->render.chains.csd);
     shm_purge(term->render.chains.tab_bar);
+    shm_purge(term->render.chains.scrollbar);
 
     tll_foreach(win->xdg_tokens, it) {
         xdg_activation_token_v1_destroy(it->item->xdg_token);
