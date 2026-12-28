@@ -1,5 +1,9 @@
 # Changelog
 
+dfoot's versions are listed as `[X.Y.Z]`. Those without brackets, from 1.29.0
+down, are the releases of [foot](https://codeberg.org/dnkl/foot) it is based
+on.
+
 * [Unreleased](#unreleased)
 * [1.29.0](#1-29-0)
 * [1.28.0](#1-28-0)
@@ -72,7 +76,10 @@
 * [1.2.0](#1-2-0)
 
 
-## Unreleased
+## [Unreleased]
+
+Based on foot 1.29.0.
+
 ### Added
 
 * Tabs. New key bindings: `tab-new` (default `Control+Shift+t`),
@@ -115,19 +122,29 @@
     tab to its right (the default), or to the most recently used tab.
   - `shared-font-size`: font size changes apply to all tabs in the
     window (the default), or only the current tab.
-
+* AppImage. New instances started from it keep working after the first
+  one exits.
 
 ### Changed
 
+* The programs are named `dfoot` and `dfootclient`, and everything
+  else installed is named after them: dfoot can be installed next to
+  foot. The configuration is `dfoot/dfoot.ini`; foot's is not read.
+* The versions are dfoot's own. `XTVERSION` and secondary DA still
+  report foot, and the version dfoot is based on, and `TERM` is still
+  `foot`.
+* foot's terminfo files are not installed by default.
 * The `quit` key binding, and closing the window, now closes all tabs
   in the window.
+* Only Linux is supported.
 
 
-### Deprecated
-### Removed
 ### Fixed
-### Security
-### Contributors
+
+* Crash when a `pipe-*` or text binding has an invalid key.
+* Crash when there is more than one space between the key combinations
+  of a binding.
+* Memory leak when a `pipe-*` or text binding is set to `none`.
 
 
 ## 1.29.0
