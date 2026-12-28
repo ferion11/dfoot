@@ -363,8 +363,9 @@ These shortcuts affect scrolling in scrollback-search mode:
 	the selection.
 
 *ctrl*+*right*
-	Extend the current selection, but force it to be character wise,
-	rather than depending on the original selection mode.
+	Open a menu to copy, paste, quote the selected text for a shell, or
+	open the selected link. Also in clients that have enabled _mouse
+	tracking_.
 
 *wheel*
 	Scroll up/down in history

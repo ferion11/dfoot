@@ -1431,6 +1431,41 @@ test_section_mouse_bindings(void)
     config_free(&conf);
 }
 
+/* The context menu has the binding select-extend-character-wise had */
+static void
+test_default_mouse_bindings(void)
+{
+    struct config conf = {0};
+    add_default_mouse_bindings(&conf);
+
+    size_t menus = 0;
+    for (size_t i = 0; i < conf.bindings.mouse.count; i++) {
+        const struct config_key_binding *b = &conf.bindings.mouse.arr[i];
+
+        if (b->action == BIND_ACTION_SELECT_EXTEND_CHAR_WISE)
+            BUG("select-extend-character-wise is bound");
+        if (b->action != BIND_ACTION_CONTEXT_MENU)
+            continue;
+
+        menus++;
+        if (b->m.button != BTN_RIGHT || b->m.count != 1 ||
+            tll_length(b->modifiers) != 1 ||
+            !streq(tll_front(b->modifiers), XKB_MOD_NAME_CTRL))
+        {
+            BUG("context-menu: wrong default binding");
+        }
+    }
+
+    if (menus != 1)
+        BUG("context-menu: %zu default bindings, expected 1", menus);
+    if (!resolve_key_binding_collisions(
+            &conf, "mouse-bindings", binding_action_map, &conf.bindings.mouse,
+            MOUSE_BINDING))
+        BUG("collisions in the default mouse bindings");
+
+    free_key_binding_list(&conf.bindings.mouse);
+}
+
 static void
 test_section_mouse_bindings_collisions(void)
 {
@@ -1720,6 +1755,7 @@ main(int argc, const char *const *argv)
     test_section_url_bindings();
     test_section_url_bindings_collisions();
     test_section_mouse_bindings();
+    test_default_mouse_bindings();
     test_section_mouse_bindings_collisions();
     test_section_text_bindings();
     test_binding_ownership();

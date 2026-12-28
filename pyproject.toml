@@ -2,7 +2,7 @@
 strict = ['scripts']
 
 [tool.mypy]
-files = '$MYPY_CONFIG_FILE_DIR/scripts'
+files = ['$MYPY_CONFIG_FILE_DIR/scripts', '$MYPY_CONFIG_FILE_DIR/tests/e2e']
 strict = true
 
 [tool.codespell]

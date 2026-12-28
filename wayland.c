@@ -2279,6 +2279,10 @@ wayl_win_destroy(struct wl_window *win)
 
     struct terminal *term = win->term;
 
+    free(win->menu.text);
+    free(win->menu.title);
+    win->menu.active = false;
+
     if (win->csd.move_timeout_fd != -1)
         close(win->csd.move_timeout_fd);
 

@@ -12,6 +12,7 @@
 #include <pthread.h>
 
 #include "macros.h"
+#include "menu.h"
 #if HAS_INCLUDE(<pthread_np.h>)
  #include <pthread_np.h>
  #define pthread_setname_np(thread, name) (pthread_set_name_np(thread, name), 0)
@@ -1986,6 +1987,7 @@ render_overlay_single_pixel(struct terminal *term, enum overlay_style style,
 }
 
 static void render_confirm_box(struct terminal *term, struct buffer *buf);
+static void render_menu(struct terminal *term, struct buffer *buf);
 
 void
 render_overlay_unmap(struct terminal *term)
@@ -2009,6 +2011,7 @@ render_overlay(struct terminal *term)
     const enum overlay_style style =
         term->window->confirm_close != TAB_CLOSE_NONE || term->paste_confirm.active
             ? OVERLAY_CONFIRM :
+        term->window->menu.active ? OVERLAY_MENU :
         term->is_searching ? OVERLAY_SEARCH :
         term->flash.active ? OVERLAY_FLASH :
         unicode_mode_active ? OVERLAY_UNICODE_MODE :
@@ -2026,6 +2029,11 @@ render_overlay(struct terminal *term)
     case OVERLAY_UNICODE_MODE:
     case OVERLAY_CONFIRM:
         color = (pixman_color_t){0, 0, 0, 0x7fff};
+        break;
+
+    case OVERLAY_MENU:
+        /* The menu does not dim the window */
+        color = (pixman_color_t){0};
         break;
 
     case OVERLAY_FLASH:
@@ -2173,7 +2181,7 @@ render_overlay(struct terminal *term)
         pixman_region32_fini(&damage);
     }
 
-    else if (style != OVERLAY_CONFIRM &&
+    else if (style != OVERLAY_CONFIRM && style != OVERLAY_MENU &&
              buf == term->render.last_overlay_buf &&
              style == term->render.last_overlay_style)
     {
@@ -2191,6 +2199,8 @@ render_overlay(struct terminal *term)
 
     if (style == OVERLAY_CONFIRM)
         render_confirm_box(term, buf);
+    else if (style == OVERLAY_MENU)
+        render_menu(term, buf);
 
     quirk_weston_subsurface_desync_on(overlay->sub);
     wayl_surface_scale(
@@ -3414,13 +3424,167 @@ render_tab_bar(struct terminal *term)
     wl_surface_commit(surf->surface.surf);
 }
 
+/* A filled box, with a border inside its edges */
+static void
+fill_box(const struct terminal *term, pixman_image_t *pix, int x, int y,
+         int width, int height, const pixman_color_t *border_color,
+         const pixman_color_t *bg)
+{
+    const int border = max(1, (int)roundf(term->scale));
+
+    pixman_image_fill_rectangles(
+        PIXMAN_OP_SRC, pix, border_color, 1,
+        &(pixman_rectangle16_t){x, y, width, height});
+    pixman_image_fill_rectangles(
+        PIXMAN_OP_SRC, pix, bg, 1,
+        &(pixman_rectangle16_t){
+            x + border, y + border,
+            max(0, width - 2 * border), max(0, height - 2 * border)});
+}
+
+/*
+ * The context menu. Opened with its title under the pointer, like in
+ * urxvt, but always inside the window.
+ */
+static void
+render_menu(struct terminal *term, struct buffer *buf)
+{
+    struct wl_window *win = term->window;
+    __typeof__(win->menu) *menu = &win->menu;
+
+    popup_targets_reset(win, true);
+    menu->box = (struct rect){0};
+
+    struct fcft_font *font = term->fonts[0];
+    if (font == NULL)
+        return;
+
+    enum {TITLE = -1, SEPARATOR = -2};
+    int rows[MENU_ACTION_COUNT + 4];
+    size_t count = 0;
+
+    rows[count++] = TITLE;  /* "Selection" */
+    rows[count++] = TITLE;  /* The selected text */
+    for (int i = 0; i < MENU_ACTION_COUNT; i++) {
+        if (i == MENU_COPY || i == MENU_NEWLINES_TO_SPACES)
+            rows[count++] = SEPARATOR;
+        if (i != MENU_OPEN_LINK || menu->enabled[i])
+            rows[count++] = i;
+    }
+
+    const int pad = term->cell_width;
+    const int row_height = term->cell_height + term->cell_height / 4;
+    const int separator_height = max(3, term->cell_height / 2);
+    const int border = max(1, (int)roundf(term->scale));
+
+    /* Keep clear of the surfaces on top of the overlay */
+    struct scrollbar_geometry scrollbar;
+    const int right = render_scrollbar_geometry(term, &scrollbar)
+        ? scrollbar.x : term->width;
+    const int top = tab_bar_height(term);
+
+    const int max_text_width = right - 2 * pad - 2 * border;
+    if (max_text_width <= 0)
+        return;
+
+    char32_t *texts[ALEN(rows)] = {NULL};
+    int text_width = 0;
+    int height = 2 * border;
+
+    for (size_t i = 0; i < count; i++) {
+        if (rows[i] == SEPARATOR) {
+            height += separator_height;
+            continue;
+        }
+
+        int width;
+        texts[i] = ellipsize(
+            term, font,
+            rows[i] >= 0 ? menu_label(rows[i]) : i == 0 ? U"Selection" : menu->title,
+            max_text_width, false, &width);
+        text_width = max(text_width, width);
+        height += row_height;
+    }
+
+    const int width = text_width + 2 * pad + 2 * border;
+    const int x = max(0, min(menu->x - width / 2, right - width));
+    const int y = max(
+        top, min(menu->y - border - row_height / 2, term->height - height));
+
+    menu->box = (struct rect){.x = x, .y = y, .width = width, .height = height};
+
+    const bool gamma_correct = wayl_do_linear_blending(term->wl, term->conf);
+    const uint32_t _bg = term->colors.bg;
+    const uint32_t _fg = term->colors.fg;
+
+    const pixman_color_t bg = color_hex_to_pixman(_bg, gamma_correct);
+    const pixman_color_t fg = color_hex_to_pixman(_fg, gamma_correct);
+    const pixman_color_t dim = color_hex_to_pixman(
+        color_mix(_bg, _fg, 0.4), gamma_correct);
+
+    pixman_image_t *pix = buf->pix[0];
+    fill_box(term, pix, x, y, width, height, &dim, &bg);
+
+    pixman_region32_t clip;
+    pixman_region32_init_rect(&clip, x, y, width, height);
+    pixman_image_set_clip_region32(pix, &clip);
+    pixman_region32_fini(&clip);
+
+    /* All targets must be known before looking for the hovered one */
+    int row_y = y + border;
+    for (size_t i = 0; i < count; i++) {
+        if (rows[i] >= 0 && menu->enabled[rows[i]]) {
+            popup_target_add(
+                win, rows[i], x + border, row_y, width - 2 * border, row_height);
+        }
+        row_y += rows[i] == SEPARATOR ? separator_height : row_height;
+    }
+
+    const int hovered = popup_hovered(term);
+
+    row_y = y + border;
+    for (size_t i = 0; i < count; i++) {
+        if (rows[i] == SEPARATOR) {
+            pixman_image_fill_rectangles(
+                PIXMAN_OP_SRC, pix, &dim, 1,
+                &(pixman_rectangle16_t){
+                    x, row_y + separator_height / 2, width, border});
+            row_y += separator_height;
+            continue;
+        }
+
+        const bool is_hovered = rows[i] >= 0 && rows[i] == hovered;
+        const bool is_enabled = rows[i] < 0 || menu->enabled[rows[i]];
+
+        if (is_hovered) {
+            pixman_image_fill_rectangles(
+                PIXMAN_OP_SRC, pix, &fg, 1,
+                &(pixman_rectangle16_t){
+                    x + border, row_y, width - 2 * border, row_height});
+        }
+
+        render_text_line(
+            term, pix, font, texts[i],
+            is_hovered ? &bg : is_enabled ? &fg : &dim,
+            x + border + pad, row_y, row_height);
+
+        free(texts[i]);
+        row_y += row_height;
+    }
+
+    pixman_image_set_clip_region32(pix, NULL);
+}
+
 /*
  * Centered dialog, asking the user a yes/no question: confirming
- * closing all tabs, or confirming a paste.
+ * closing all tabs, or confirming a paste. Answered with the keyboard,
+ * or by clicking on an answer.
  */
 static void
 render_confirm_box(struct terminal *term, struct buffer *buf)
 {
+    popup_targets_reset(term->window, false);
+
     struct fcft_font *font = term->fonts[0];
     if (font == NULL)
         return;
@@ -3470,12 +3634,12 @@ render_confirm_box(struct terminal *term, struct buffer *buf)
     }
 
     const size_t msg_count = msgs[1] != NULL ? 2 : 1;
-    char32_t *lines[3] = {NULL};
-    int widths[3] = {0};
+    char32_t *lines[2] = {NULL};
+    int widths[2] = {0};
     int max_width = 0;
 
-    for (size_t i = 0; i < msg_count + 1; i++) {
-        char32_t *text = i < msg_count ? ambstoc32(msgs[i]) : c32dup(U"[Y]es / [N]o");
+    for (size_t i = 0; i < msg_count; i++) {
+        char32_t *text = ambstoc32(msgs[i]);
         lines[i] = ellipsize(
             term, font, text != NULL ? text : U"", max_text_width, false, &widths[i]);
         max_width = max(max_width, widths[i]);
@@ -3485,13 +3649,34 @@ render_confirm_box(struct terminal *term, struct buffer *buf)
     free(msgs[0]);
     free(msgs[1]);
 
+    /* The answers are buttons, of the same width */
+    static const struct {
+        enum question_answer answer;
+        const char32_t *label;
+    } answers[] = {
+        {ANSWER_YES, U"[Y]es"},
+        {ANSWER_NO, U"[N]o"},
+    };
+
+    int label_widths[ALEN(answers)] = {0};
+    int button_width = 0;
+    for (size_t i = 0; i < ALEN(answers); i++) {
+        for (const char32_t *c = answers[i].label; *c != U'\0'; c++)
+            label_widths[i] += glyph_advance(term, font, *c);
+        button_width = max(button_width, label_widths[i] + 4 * term->cell_width);
+    }
+
+    const int button_height = line_height + line_height / 2;
+    const int button_gap = 2 * term->cell_width;
+    const int buttons_width =
+        ALEN(answers) * button_width + (ALEN(answers) - 1) * button_gap;
+
     /* Half a line between the question and the answers */
-    const int box_width = max_width + 2 * pad_x;
+    const int box_width = max(max_width, buttons_width) + 2 * pad_x;
     const int box_height =
-        (msg_count + 1) * line_height + line_height / 2 + 2 * pad_y;
+        msg_count * line_height + line_height / 2 + button_height + 2 * pad_y;
     const int box_x = max(0, (term->width - box_width) / 2);
     const int box_y = max(0, (term->height - box_height) / 2);
-    const int border = max(1, (int)roundf(term->scale));
 
     const bool gamma_correct = wayl_do_linear_blending(term->wl, term->conf);
     const uint32_t _bg = term->colors.bg;
@@ -3503,29 +3688,42 @@ render_confirm_box(struct terminal *term, struct buffer *buf)
         color_mix(_bg, _fg, 0.4), gamma_correct);
 
     pixman_image_t *pix = buf->pix[0];
-
-    pixman_image_fill_rectangles(
-        PIXMAN_OP_SRC, pix, &border_color, 1,
-        &(pixman_rectangle16_t){box_x, box_y, box_width, box_height});
-    pixman_image_fill_rectangles(
-        PIXMAN_OP_SRC, pix, &bg, 1,
-        &(pixman_rectangle16_t){
-            box_x + border, box_y + border,
-            box_width - 2 * border, box_height - 2 * border});
+    fill_box(term, pix, box_x, box_y, box_width, box_height, &border_color, &bg);
 
     pixman_region32_t clip;
     pixman_region32_init_rect(&clip, box_x, box_y, box_width, box_height);
     pixman_image_set_clip_region32(pix, &clip);
     pixman_region32_fini(&clip);
 
-    for (size_t i = 0; i < msg_count + 1; i++) {
-        const int y = box_y + pad_y + i * line_height +
-            (i == msg_count ? line_height / 2 : 0);
-
+    for (size_t i = 0; i < msg_count; i++) {
         render_text_line(
             term, pix, font, lines[i], &fg,
-            box_x + (box_width - widths[i]) / 2, y, line_height);
+            box_x + (box_width - widths[i]) / 2,
+            box_y + pad_y + i * line_height, line_height);
         free(lines[i]);
+    }
+
+    const int buttons_x = box_x + (box_width - buttons_width) / 2;
+    const int buttons_y = box_y + pad_y + msg_count * line_height + line_height / 2;
+
+    for (size_t i = 0; i < ALEN(answers); i++) {
+        popup_target_add(
+            term->window, answers[i].answer,
+            buttons_x + i * (button_width + button_gap), buttons_y,
+            button_width, button_height);
+    }
+
+    const int hovered = popup_hovered(term);
+
+    for (size_t i = 0; i < ALEN(answers); i++) {
+        const int x = buttons_x + i * (button_width + button_gap);
+        const bool is_hovered = hovered == (int)answers[i].answer;
+
+        fill_box(term, pix, x, buttons_y, button_width, button_height,
+                 &border_color, is_hovered ? &fg : &bg);
+        render_text_line(
+            term, pix, font, answers[i].label, is_hovered ? &bg : &fg,
+            x + (button_width - label_widths[i]) / 2, buttons_y, button_height);
     }
 
     pixman_image_set_clip_region32(pix, NULL);

@@ -22,6 +22,7 @@
 #define LOG_MODULE "terminal"
 #define LOG_ENABLE_DBG 0
 #include "log.h"
+#include "menu.h"
 
 #include "async.h"
 #include "commands.h"
@@ -3705,6 +3706,9 @@ term_xcursor_update_for_seat(struct terminal *term, struct seat *seat)
     case TERM_SURF_GRID:
         if (seat->pointer.hidden)
             shape = CURSOR_SHAPE_HIDDEN;
+
+        else if (popup_is_active(term))
+            shape = CURSOR_SHAPE_LEFT_PTR;
 
         else if (cursor_string_to_server_shape(
             term->mouse_user_cursor,

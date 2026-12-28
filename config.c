@@ -223,6 +223,7 @@ static const char *const binding_action_map[] = {
     [BIND_ACTION_SELECT_WORD_WS] = "select-word-whitespace",
     [BIND_ACTION_SELECT_QUOTE] = "select-quote",
     [BIND_ACTION_SELECT_ROW] = "select-row",
+    [BIND_ACTION_CONTEXT_MENU] = "context-menu",
 };
 
 static const char *const search_binding_action_map[] = {
@@ -3627,11 +3628,11 @@ add_default_mouse_bindings(struct config *conf)
         {BIND_ACTION_SELECT_BEGIN, m("none"), {.m = {BTN_LEFT, 1}}},
         {BIND_ACTION_SELECT_BEGIN_BLOCK, m(XKB_MOD_NAME_CTRL), {.m = {BTN_LEFT, 1}}},
         {BIND_ACTION_SELECT_EXTEND, m("none"), {.m = {BTN_RIGHT, 1}}},
-        {BIND_ACTION_SELECT_EXTEND_CHAR_WISE, m(XKB_MOD_NAME_CTRL), {.m = {BTN_RIGHT, 1}}},
         {BIND_ACTION_SELECT_WORD, m("none"), {.m = {BTN_LEFT, 2}}},
         {BIND_ACTION_SELECT_WORD_WS, m(XKB_MOD_NAME_CTRL), {.m = {BTN_LEFT, 2}}},
         {BIND_ACTION_SELECT_QUOTE, m("none"), {.m = {BTN_LEFT, 3}}},
         {BIND_ACTION_SELECT_ROW, m("none"), {.m = {BTN_LEFT, 4}}},
+        {BIND_ACTION_CONTEXT_MENU, m(XKB_MOD_NAME_CTRL), {.m = {BTN_RIGHT, 1}}},
         {BIND_ACTION_FONT_SIZE_UP, m("Control"), {.m = {BTN_WHEEL_BACK, 1}}},
         {BIND_ACTION_FONT_SIZE_DOWN, m("Control"), {.m = {BTN_WHEEL_FORWARD, 1}}},
     };

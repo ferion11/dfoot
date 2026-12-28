@@ -14,6 +14,7 @@ scripts.
 scripts/build.sh gcc               # configure + build + test (debug, -Werror)
 scripts/build.sh asan              # ASan + UBSan; also: clang, release, minimal
 tests/e2e/tabs.sh /tmp/dfoot/build/asan   # tabs, in a headless compositor
+tests/e2e/menu.sh /tmp/dfoot/build/asan   # the same, with the mouse
 scripts/lint.sh --available        # without --available, a missing tool fails
 scripts/fuzz.sh config [seconds]   # configuration parser (clang)
 scripts/fuzz.sh vt [seconds]       # VT parser, grid, sixels, selections (clang)
@@ -65,7 +66,8 @@ To break one, write a new ADR first and get the maintainer's approval.
 
 - [ ] `scripts/build.sh gcc` and `asan` pass, without new warnings
 - [ ] Bug fix: a test that fails without it. New behaviour: a test
-- [ ] Tabs, input or windows changed: `tests/e2e/tabs.sh` passes with `asan`
+- [ ] Tabs, input or windows changed: `tests/e2e/tabs.sh` and `menu.sh` pass
+      with `asan`
 - [ ] Configuration parser changed: `scripts/fuzz.sh config` passes
 - [ ] VT parser, grid, sixels or selections changed: `scripts/fuzz.sh vt`
       passes; crashes found get a case in `tests/test-vt.c`

@@ -110,6 +110,9 @@ bool wayl_fractional_scaling(const struct wayland *wayl) { return true; }
 bool tab_detach(struct terminal *term) { return true; }
 void tab_mark_attention(struct terminal *term) {}
 
+void menu_close(struct wl_window *win) {}
+bool popup_is_active(const struct terminal *term) { return false; }
+
 pid_t
 spawn(struct reaper *reaper, const char *cwd, char *const argv[],
       int stdin_fd, int stdout_fd, int stderr_fd,

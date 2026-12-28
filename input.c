@@ -29,6 +29,7 @@
 #include "keymap.h"
 #include "kitty-keymap.h"
 #include "macros.h"
+#include "menu.h"
 #include "quirks.h"
 #include "render.h"
 #include "search.h"
@@ -630,6 +631,10 @@ execute_binding(struct seat *seat, struct terminal *term,
             term, seat->mouse.col, seat->mouse.row, SELECTION_LINE_WISE, false);
         return true;
 
+    case BIND_ACTION_CONTEXT_MENU:
+        menu_open(seat, term);
+        return true;
+
     case BIND_ACTION_COUNT:
         BUG("Invalid action type");
         return false;
@@ -883,6 +888,7 @@ keyboard_leave(void *data, struct wl_keyboard *wl_keyboard, uint32_t serial,
     if (old_focused != NULL) {
         seat->pointer.hidden = false;
         term_xcursor_update_for_seat(old_focused, seat);
+        menu_close(old_focused->window);
         term_kbd_focus_out(old_focused);
     } else {
         /*
@@ -1725,7 +1731,13 @@ key_press_release(struct seat *seat, struct terminal *term, uint32_t serial,
         seat->wayl->key_binding_manager, term->conf, seat);
     xassert(bindings != NULL);
 
-    if (term->window->confirm_close != TAB_CLOSE_NONE) {
+    if (term->window->menu.active) {
+        if (pressed)
+            menu_key(term, sym);
+        return;
+    }
+
+    else if (term->window->confirm_close != TAB_CLOSE_NONE) {
         if (pressed)
             tab_confirm_close_input(term, sym);
         return;
@@ -2608,6 +2620,8 @@ wl_pointer_enter(void *data, struct wl_pointer *wl_pointer,
     switch (term->active_surface) {
     case TERM_SURF_GRID: {
         mouse_coord_pixel_to_cell(seat, term, x, y);
+        if (popup_is_active(term))
+            render_refresh(term);
         break;
     }
 
@@ -2713,6 +2727,8 @@ wl_pointer_leave(void *data, struct wl_pointer *wl_pointer,
 
         case TERM_SURF_GRID:
             selection_finalize(seat, old_moused, seat->selection_serial);
+            if (old_moused->window != NULL && popup_is_active(old_moused))
+                render_refresh(old_moused);
             break;
 
         case TERM_SURF_NONE:
@@ -2844,11 +2860,25 @@ wl_pointer_motion(void *data, struct wl_pointer *wl_pointer,
         break;
     }
 
+    const int old_x = seat->mouse.x;
+    const int old_y = seat->mouse.y;
+
     seat->pointer.hidden = false;
     seat->mouse.x = x;
     seat->mouse.y = y;
 
     term_xcursor_update_for_seat(term, seat);
+
+    const bool popup = tll_length(seat->mouse.buttons) > 0
+        ? tll_front(seat->mouse.buttons).popup
+        : surf_kind == TERM_SURF_GRID && popup_is_active(term);
+
+    if (popup) {
+        /* Not for the terminal, nor the client */
+        mouse_coord_pixel_to_cell(seat, term, x, y);
+        popup_motion(seat, term, old_x, old_y);
+        return;
+    }
 
     if (tll_length(seat->mouse.buttons) > 0) {
         const struct button_tracker *tracker = &tll_front(seat->mouse.buttons);
@@ -3135,6 +3165,7 @@ wl_pointer_button(void *data, struct wl_pointer *wl_pointer,
 
     enum term_surface surf_kind = TERM_SURF_NONE;
     bool send_to_client = false;
+    bool popup = false;
 
     if (state == WL_POINTER_BUTTON_STATE_PRESSED) {
         if (seat->wl_touch != NULL && seat->touch.state == TOUCH_STATE_IDLE) {
@@ -3230,6 +3261,16 @@ wl_pointer_button(void *data, struct wl_pointer *wl_pointer,
 
         surf_kind = term->active_surface;
         send_to_client = false;  /* For now, may be set to true if a binding consumes the button */
+
+        if (popup_is_active(term)) {
+            if (surf_kind == TERM_SURF_GRID) {
+                popup = true;
+                tll_back(seat->mouse.buttons).popup = true;
+            } else {
+                /* E.g. the tab bar; continue as usual */
+                menu_close(term->window);
+            }
+        }
     } else {
         bool UNUSED have_button = false;
         tll_foreach(seat->mouse.buttons, it) {
@@ -3237,6 +3278,7 @@ wl_pointer_button(void *data, struct wl_pointer *wl_pointer,
                 have_button = true;
                 surf_kind = it->item.surf_kind;
                 send_to_client = it->item.send_to_client;
+                popup = it->item.popup;
                 tll_remove(seat->mouse.buttons, it);
                 break;
             }
@@ -3263,6 +3305,16 @@ wl_pointer_button(void *data, struct wl_pointer *wl_pointer,
         }
 
         seat->mouse.last_released_button = button;
+    }
+
+    if (popup) {
+        /* The next click is not a double-click */
+        seat->mouse.count = 0;
+        seat->mouse.last_released_button = 0;
+
+        popup_button(seat, term, button,
+                     state == WL_POINTER_BUTTON_STATE_PRESSED, serial);
+        return;
     }
 
     switch (surf_kind) {
@@ -3467,12 +3519,21 @@ wl_pointer_button(void *data, struct wl_pointer *wl_pointer,
         case WL_POINTER_BUTTON_STATE_PRESSED: {
             bool consumed = false;
 
-            if (cursor_is_on_grid && term_mouse_grabbed(term, seat)) {
+            if (cursor_is_on_grid) {
                 const struct key_binding *match =
                     match_mouse_binding(seat, term, button);
 
-                if (match != NULL)
+                /* The context menu is available also when the client
+                 * has enabled mouse reporting */
+                if (match != NULL &&
+                    (match->action == BIND_ACTION_CONTEXT_MENU ||
+                     term_mouse_grabbed(term, seat)))
+                {
                     consumed = execute_binding(seat, term, match, serial, 1);
+                }
+
+                if (term->window->menu.active)
+                    tll_back(seat->mouse.buttons).popup = true;
             }
 
             send_to_client = !consumed && cursor_is_on_grid;
@@ -3552,6 +3613,9 @@ mouse_scroll(struct seat *seat, int amount, enum wl_pointer_axis axis)
         }
         return;
     }
+
+    if (term->window->menu.active)
+        return;
 
     int button = axis == WL_POINTER_AXIS_VERTICAL_SCROLL
         ? amount < 0 ? BTN_WHEEL_BACK : BTN_WHEEL_FORWARD

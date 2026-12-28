@@ -549,7 +549,7 @@ Note: do not set *TERM* here; use the *term* option in the main
 	
 	While asking, all keyboard input goes to the question. Answer
 	with *y* or *Enter* to paste, or *n* or *Escape* to discard the
-	text.
+	text, or click on the answer.
 	
 	Note that dfoot always removes control characters (such as
 	*ESC*) from pasted text.
@@ -1370,7 +1370,7 @@ palette), until the tab is activated.
 	tab (e.g. from the compositor, the window's close button, or the
 	*quit* key binding) first asks for confirmation. Answer with *y*
 	or *Enter* to close all tabs, or *n* or *Escape* to keep the
-	window open. Closing the window again while the question is
+	window open, or click on the answer. Closing the window again while the question is
 	shown closes it immediately.
 	
 	This option was previously called *confirm-close-tabs*, in the
@@ -1382,8 +1382,8 @@ palette), until the tab is activated.
 	Boolean. When enabled, closing more than one tab with the
 	*tab-close-left*, *tab-close-right* or *tab-close-others* key
 	bindings first asks for confirmation. Answer with *y* or *Enter*
-	to close the tabs, or *n* or *Escape* to keep them open. Default:
-	_yes_.
+	to close the tabs, or *n* or *Escape* to keep them open, or click on the
+	answer. Default: _yes_.
 
 # SECTION: key-bindings
 
@@ -2026,7 +2026,22 @@ actions listed under *key-bindings* can be used here as well.
 	Same as *select-extend*, but forces the selection mode to _normal_
 	(i.e. character wise). Note that this causes subsequent
 	*select-extend* operations to be character wise. This action is
-	ignored for block selections. Default: _Control+BTN\_RIGHT_.
+	ignored for block selections. Default: _none_.
+
+*context-menu*
+	Opens a menu at the pointer, to copy the selection to the
+	_clipboard_, paste the _clipboard_ or the _primary selection_, and
+	open the selected link (with *launch*, in the *url* section).
+	
+	*Newlines to spaces* and *Shell quote* replace the _primary
+	selection_ with the modified text, ready to be pasted.
+	
+	Click on an entry, or hold the button, and release it on the entry.
+	*Escape*, or a click outside the menu, closes it.
+	
+	Unlike other mouse bindings, this one is also available when the
+	client application has enabled mouse tracking. Default:
+	_Control+BTN\_RIGHT_.
 
 *primary-paste*
 	Pastes from the _primary selection_. Default: _BTN\_MIDDLE_.

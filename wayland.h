@@ -36,6 +36,7 @@
 #include "config.h"
 #include "cursor-shape.h"
 #include "fdm.h"
+#include "menu.h"
 #include "tabs.h"
 
 /* Forward declarations */
@@ -100,6 +101,7 @@ struct button_tracker {
     int button;
     int surf_kind;  /* TODO: this is really an "enum term_surface" */
     bool send_to_client;  /* Only valid when surface is the main grid surface */
+    bool popup;           /* Pressed on, or opened, the menu, or a question */
 };
 
 struct rect {
@@ -107,6 +109,12 @@ struct rect {
     int y;
     int width;
     int height;
+};
+
+/* Something in the overlay that can be clicked; see menu.h */
+struct popup_target {
+    int id;
+    struct rect rect;
 };
 
 struct seat {
@@ -418,6 +426,30 @@ struct wl_window {
      * the active tab.
      */
     enum tab_close_scope confirm_close;
+
+    /* The context menu, of the active tab */
+    struct {
+        bool active;
+        bool enabled[MENU_ACTION_COUNT];
+
+        char *text;       /* What it works on; NULL if nothing is selected */
+        char32_t *title;  /* Shown in the menu */
+
+        /* Where, and with which button (0: already released), it was opened */
+        int x, y;
+        int button;
+        bool dragged;     /* The pointer has been moved since */
+
+        struct rect box;  /* Last rendered position */
+    } menu;
+
+    /* The clickable parts of the menu, or question, when last rendered */
+    struct {
+        struct popup_target targets[MENU_ACTION_COUNT];
+        size_t count;
+        bool is_menu;     /* Otherwise, a question */
+        int pressed;      /* Answer a button is held on, or -1 */
+    } popup;
 
     /* Incremented each time a tab is activated */
     uint64_t tab_activations;

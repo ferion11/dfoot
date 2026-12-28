@@ -332,6 +332,7 @@ executable(
   'input.c', 'input.h',
   'key-binding.c', 'key-binding.h',
   'main.c',
+  'menu.c', 'menu.h',
   'notify.c', 'notify.h',
   'quirks.c', 'quirks.h',
   'reaper.c', 'reaper.h',

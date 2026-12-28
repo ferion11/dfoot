@@ -121,21 +121,21 @@ See [foot's wiki](https://codeberg.org/dnkl/foot/wiki#user-content-troubleshooti
 
 ## Tabs
 
-<kbd>ctrl</kbd>+<kbd>shift</kbd>+<kbd>t</kbd>, <kbd>ctrl</kbd>+<kbd>shift</kbd>+<kbd>w</kbd>
+<kbd>shift</kbd>+<kbd>down</kbd>, <kbd>ctrl</kbd>+<kbd>shift</kbd>+<kbd>w</kbd>
 : New tab, close tab
 
-<kbd>ctrl</kbd>+<kbd>page down</kbd>/<kbd>page up</kbd>
-: Next/previous tab
+<kbd>shift</kbd>+<kbd>left</kbd>/<kbd>right</kbd>
+: Previous/next tab
 
-<kbd>ctrl</kbd>+<kbd>1</kbd>..<kbd>9</kbd>
+<kbd>alt</kbd>+<kbd>F1</kbd>..<kbd>F9</kbd>, <kbd>ctrl</kbd>+<kbd>1</kbd>..<kbd>9</kbd>
 : Go to tab
 
-<kbd>ctrl</kbd>+<kbd>shift</kbd>+<kbd>page down</kbd>/<kbd>page up</kbd>
+<kbd>ctrl</kbd>+<kbd>left</kbd>/<kbd>right</kbd>
 : Move tab
 
 In the tab bar: click to switch, drag to move, double-click to rename,
 middle-click to close, and scroll to cycle. Closing a window with several
-tabs asks for confirmation.
+tabs asks for confirmation; answer with the keyboard, or by clicking.
 
 See the `[tabs]` section and the `tab-*` key bindings in **dfoot.ini**(5) for
 all options.
@@ -307,8 +307,9 @@ The shortcuts for tabs are those of urxvt-tabbedex:
   the selection.
 
 <kbd>ctrl</kbd>+<kbd>right</kbd>
-: Extend the current selection, but force it to be character wise,
-  rather than depending on the original selection mode.
+: Open a menu to copy, paste, quote the selected text for a shell, or
+  open the selected link, like in urxvt. Also in clients that have
+  enabled _mouse tracking_.
 
 <kbd>wheel</kbd>
 : Scroll up/down in history

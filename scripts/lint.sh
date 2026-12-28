@@ -26,7 +26,7 @@ mapfile -t scripts < <(git ls-files 'scripts/*.sh' 'tests/*.sh' 'packaging/*' ge
 run shellcheck -x "${scripts[@]}"
 run desktop-file-validate dfoot.desktop dfootclient.desktop dfoot-server.desktop
 run codespell
-run ruff check --no-cache scripts
+run ruff check --no-cache scripts tests/e2e
 run mypy --cache-dir=/dev/null
 run actionlint
 exit "$status"

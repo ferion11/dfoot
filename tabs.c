@@ -9,6 +9,7 @@
 #define LOG_MODULE "tabs"
 #define LOG_ENABLE_DBG 0
 #include "log.h"
+#include "menu.h"
 #include "char32.h"
 #include "config.h"
 #include "debug.h"
@@ -202,6 +203,7 @@ tab_activate(struct terminal *new)
     if (urls_mode_is_active(old))
         urls_reset(old);
     finalize_ongoing_selection(old);
+    menu_close(win);
     confirm_close_scope_changed(win);
     render_overlay_unmap(old);
 
@@ -424,10 +426,8 @@ rename_append_text(struct terminal *term, const char *text)
 bool
 tab_ime_commit(struct terminal *term, const char *text)
 {
-    if (term->window->confirm_close != TAB_CLOSE_NONE ||
-        term->paste_confirm.active)
-    {
-        /* Only answered with keys */
+    if (popup_is_active(term)) {
+        /* Only answered with keys, or the mouse */
         return true;
     }
 
@@ -705,6 +705,7 @@ tab_request_close(struct wl_window *win, enum tab_close_scope scope)
     }
 
     /* All keyboard input goes to the prompt; leave other input modes */
+    menu_close(win);
     if (term->tab.rename.active)
         tab_rename_cancel(term);
     if (term->is_searching)

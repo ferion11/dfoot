@@ -14,6 +14,7 @@
 #define LOG_MODULE "selection"
 #define LOG_ENABLE_DBG 0
 #include "log.h"
+#include "menu.h"
 
 #include "async.h"
 #include "char32.h"
@@ -2629,6 +2630,8 @@ receive_offer_done(void *user)
     pc->lines = newlines + (last == '\n' || last == '\r' ? 0 : 1);
 
     /* Ask; selection_paste_confirm_input() sends, or discards, it */
+    if (term->window != NULL && term->window->term == term)
+        menu_close(term->window);
     pc->active = true;
     render_refresh(term);
 }

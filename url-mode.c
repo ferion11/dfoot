@@ -129,6 +129,14 @@ spawn_url_launcher(struct seat *seat, struct terminal *term, const char *url,
     return spawn_url_launcher_with_token(term, url, NULL);
 }
 
+void
+urls_launch(struct seat *seat, struct terminal *term, const char *url,
+            uint32_t serial)
+{
+    term->url.launch = &term->conf->url.launch;
+    spawn_url_launcher(seat, term, url, serial);
+}
+
 static void
 activate_url(struct seat *seat, struct terminal *term, const struct url *url,
              uint32_t serial, bool paste_url_to_self)

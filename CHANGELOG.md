@@ -79,8 +79,19 @@ on.
 
 ## [Unreleased]
 
+### Added
+
+* Context menu, like in urxvt: `Control+BTN_RIGHT` (`context-menu` in
+  `[mouse-bindings]`) opens a menu to copy, paste, transform the
+  selected text, or open the selected link.
+* The questions asked when closing several tabs, or pasting, can be
+  answered with the mouse.
+
 ### Changed
 
+* `select-extend-character-wise` is no longer bound by default; its
+  `Control+BTN_RIGHT` opens the context menu. To bind it to that again,
+  also change, or disable, `context-menu`.
 * The default key bindings for tabs are those of urxvt-tabbedex:
   `Shift+Down` (`tab-new`), `Shift+Left`/`Shift+Right` (`tab-prev`,
   `tab-next`), `Control+Left`/`Control+Right` (`tab-move-left`,
@@ -93,6 +104,8 @@ on.
 
 ### Fixed
 
+* Mouse clicks reaching the client application behind the question asked
+  when closing several tabs, or pasting.
 * Crash when switching theme with `SIGUSR1`/`SIGUSR2` after the first
   tab has been closed.
 * `SIGUSR1`/`SIGUSR2` only switched the theme of the first tab in each

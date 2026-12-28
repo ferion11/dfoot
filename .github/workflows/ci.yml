@@ -62,6 +62,8 @@ jobs:
         run: scripts/build.sh asan
       - name: Test
         run: tests/e2e/tabs.sh /tmp/dfoot/build/asan
+      - name: Test the menu, and answering with the mouse
+        run: tests/e2e/menu.sh /tmp/dfoot/build/asan
 
   minimum:
     name: gcc (Ubuntu 24.04, oldest supported)
