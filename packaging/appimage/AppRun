@@ -1,0 +1,18 @@
+#!/bin/sh
+# Entry point of the AppImage. Runs dfootclient when called through a symbolic
+# link with that name, else dfoot.
+here=${APPDIR:-$(dirname "$(readlink -f "$0")")}
+
+program=dfoot
+case ${ARGV0-} in
+    dfootclient|*/dfootclient) program=dfootclient ;;
+esac
+
+# foot's terminfo, for systems without it: searched after the system's own
+# (the empty first entry)
+export TERMINFO_DIRS="${TERMINFO_DIRS-}:$here/usr/share/terminfo"
+
+# Set by the AppImage runtime. zsh uses ARGV0 as argv[0] of every command.
+unset ARGV0 OWD
+
+exec "$here/usr/bin/$program" "$@"
