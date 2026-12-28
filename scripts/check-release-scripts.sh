@@ -44,6 +44,11 @@ cat > "$tmp/CHANGELOG.md" <<'MD'
 ### Added
 - Older.
 
+## 1.29.0
+
+### Added
+- From foot.
+
 [Unreleased]: https://example.invalid/compare/v0.9.0...HEAD
 MD
 cat > "$tmp/expected.md" <<'MD'
@@ -56,6 +61,10 @@ MD
 "$here/release-notes.sh" 0.9.0 "$tmp/CHANGELOG.md" > "$tmp/notes.md" || fail "0.9.0 notes failed"
 cmp -s "$tmp/notes.md" "$tmp/expected.md" || { diff "$tmp/expected.md" "$tmp/notes.md" >&2; fail "0.9.0 notes differ"; }
 "$here/release-notes.sh" 0.8.0 "$tmp/CHANGELOG.md" > "$tmp/old.md" || fail "0.8.0 notes failed"
+[ "$(cat "$tmp/old.md")" = "### Added
+- Older." ] || fail "0.8.0 notes must stop before foot's own sections"
+sed '/^## 1\.29\.0$/,/^- From foot\.$/d' "$tmp/CHANGELOG.md" > "$tmp/last.md"
+"$here/release-notes.sh" 0.8.0 "$tmp/last.md" > "$tmp/old.md" || fail "0.8.0 notes failed, as the last section"
 [ "$(cat "$tmp/old.md")" = "### Added
 - Older." ] || fail "0.8.0 notes must stop before the link references"
 if "$here/release-notes.sh" 0.7.0 "$tmp/CHANGELOG.md" >/dev/null 2>&1; then
