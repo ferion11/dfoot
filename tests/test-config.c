@@ -1572,6 +1572,52 @@ test_section_tweak(void)
     config_free(&conf);
 }
 
+/* Memory errors here are only detected in all cases by the sanitizers */
+static void
+test_binding_ownership(void)
+{
+    struct config conf = {0};
+    struct context ctx = {
+        .conf = &conf, .section = "key-bindings", .path = "ownership"};
+
+    static const struct {
+        const char *value;
+        bool valid;
+        size_t count;
+    } tests[] = {
+        {"[sh -c x] NotAKey", false, 0},
+        {"[sh -c x] Control+a NotAKey", false, 0},
+        {"[sh -c x]", false, 0},
+        {"[sh -c x] none", true, 0},
+        {"[sh -c x] Control+a  Control+b", true, 2},
+    };
+
+    for (size_t i = 0; i < ALEN(tests); i++) {
+        ctx.key = "pipe-visible";
+        ctx.value = tests[i].value;
+
+        if (parse_section_key_bindings(&ctx) != tests[i].valid)
+            BUG("%s: expected %s", tests[i].value,
+                tests[i].valid ? "success" : "failure");
+        if (conf.bindings.key.count != tests[i].count)
+            BUG("%s: got %zu bindings, expected %zu", tests[i].value,
+                conf.bindings.key.count, tests[i].count);
+    }
+
+    /* Text bindings own their text the same way */
+    ctx.section = "text-bindings";
+    ctx.key = "abc";
+    ctx.value = "NotAKey";
+    if (parse_section_text_bindings(&ctx))
+        BUG("text-bindings: accepted an invalid key");
+    ctx.key = "abc";
+    ctx.value = "none";
+    if (!parse_section_text_bindings(&ctx))
+        BUG("text-bindings: failed to unmap");
+
+    config_free(&conf);
+}
+
 int
 main(int argc, const char *const *argv)
 {
@@ -1599,6 +1645,7 @@ main(int argc, const char *const *argv)
     test_section_mouse_bindings();
     test_section_mouse_bindings_collisions();
     test_section_text_bindings();
+    test_binding_ownership();
     test_section_environment();
     test_section_tweak();
     log_deinit();

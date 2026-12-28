@@ -2051,6 +2051,10 @@ mouse_button_code_to_name(int code)
     return NULL;
 }
 
+/*
+ * Takes ownership of aux: it is either moved to the new bindings, or
+ * freed, also on failure.
+ */
 static bool NOINLINE
 value_to_key_combos(struct context *ctx, int action,
                     struct binding_aux *aux,
@@ -2059,6 +2063,7 @@ value_to_key_combos(struct context *ctx, int action,
 {
     if (strcasecmp(ctx->value, "none") == 0) {
         remove_from_key_bindings_list(bindings, action, aux);
+        free_binding_aux(aux);
         return true;
     }
 
@@ -2153,9 +2158,13 @@ value_to_key_combos(struct context *ctx, int action,
     if (idx == 0) {
         LOG_CONTEXTUAL_ERR(
             "empty binding not allowed (set to 'none' to unmap)");
+        free_binding_aux(aux);
         free(copy);
         return false;
     }
+
+    /* Consecutive spaces are counted as combinations above */
+    combo_count = idx;
 
     remove_from_key_bindings_list(bindings, action, aux);
 
@@ -2477,12 +2486,7 @@ parse_key_binding_section(struct context *ctx,
             aux.regex_name = regex_name;
         }
 
-        if (!value_to_key_combos(ctx, action, &aux, bindings, KEY_BINDING)) {
-            free_binding_aux(&aux);
-            return false;
-        }
-
-        return true;
+        return value_to_key_combos(ctx, action, &aux, bindings, KEY_BINDING);
     }
 
     LOG_CONTEXTUAL_ERR("not a valid action: %s", ctx->key);
@@ -2802,14 +2806,8 @@ parse_section_mouse_bindings(struct context *ctx)
         if (!streq(key, binding_action_map[action]))
             continue;
 
-        if (!value_to_key_combos(
-                ctx, action, &aux, &conf->bindings.mouse, MOUSE_BINDING))
-        {
-            free_binding_aux(&aux);
-            return false;
-        }
-
-        return true;
+        return value_to_key_combos(
+            ctx, action, &aux, &conf->bindings.mouse, MOUSE_BINDING);
     }
 
     LOG_CONTEXTUAL_ERR("not a valid option: %s", key);
@@ -2873,6 +2871,7 @@ parse_section_text_bindings(struct context *ctx)
 
     struct binding_aux aux = {
         .type = BINDING_AUX_TEXT,
+        .master_copy = true,
         .text = {
             .data = data,  /* data is now owned by value_to_key_combos() */
             .len = data_len,
