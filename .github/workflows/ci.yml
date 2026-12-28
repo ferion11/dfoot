@@ -55,6 +55,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Let sway run in the container
+        # Its cap_sys_nice is not available here, and prevents it from starting
+        run: setcap -r "$(command -v sway)"
       - name: Build
         run: scripts/build.sh asan
       - name: Test
