@@ -31,6 +31,10 @@ click() { # <x> <y>
     mouse up left
     sleep 0.2
 }
+# In sway, the window loses the keyboard focus, which closes the menu, when the
+# last keyboard goes away: this one stays, idle
+wtype -s 600000 &
+pids+=($!)
 ctrl_right() { # <down|click>, at the current position
     wtype -M ctrl -s 700 -m ctrl &
     local keyboard=$!
