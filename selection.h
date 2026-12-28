@@ -42,6 +42,9 @@ void selection_to_primary(
     struct seat *seat, struct terminal *term, uint32_t serial);
 void selection_from_primary(struct seat *seat, struct terminal *term);
 
+/* Stops waiting for clipboard data; must be done before 'term' is destroyed */
+void selection_abort_receives(struct terminal *term);
+
 /* Answer to "paste N lines?" (security.confirm-paste) */
 void selection_paste_confirm_input(struct terminal *term, xkb_keysym_t sym);
 

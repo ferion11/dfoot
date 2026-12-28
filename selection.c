@@ -2038,6 +2038,7 @@ selection_to_clipboard(struct seat *seat, struct terminal *term, uint32_t serial
 }
 
 struct clipboard_receive {
+    struct terminal *term;
     int read_fd;
     int timeout_fd;
     struct itimerspec timeout;
@@ -2065,11 +2066,28 @@ struct clipboard_receive {
 static void
 clipboard_receive_done(struct fdm *fdm, struct clipboard_receive *ctx)
 {
+    tll_foreach(ctx->term->clipboard_receives, it) {
+        if (it->item == ctx) {
+            tll_remove(ctx->term->clipboard_receives, it);
+            break;
+        }
+    }
+
     fdm_del(fdm, ctx->timeout_fd);
     fdm_del(fdm, ctx->read_fd);
     ctx->done(ctx->user);
     free(ctx->buf.data);
     free(ctx);
+}
+
+void
+selection_abort_receives(struct terminal *term)
+{
+    /* The callbacks discard what has been received so far */
+    xassert(term->shutdown.in_progress);
+
+    while (tll_length(term->clipboard_receives) > 0)
+        clipboard_receive_done(term->fdm, tll_front(term->clipboard_receives));
 }
 
 static bool
@@ -2345,6 +2363,7 @@ begin_receive_clipboard(struct terminal *term, bool no_strip,
 
     ctx = xmalloc(sizeof(*ctx));
     *ctx = (struct clipboard_receive) {
+        .term = term,
         .read_fd = read_fd,
         .timeout_fd = timeout_fd,
         .timeout = timeout,
@@ -2368,6 +2387,7 @@ begin_receive_clipboard(struct terminal *term, bool no_strip,
         goto err;
     }
 
+    tll_push_back(term->clipboard_receives, ctx);
     return;
 
 err:
@@ -2448,7 +2468,7 @@ paste_end(struct terminal *term)
     term->is_sending_paste_data = false;
 
     /* Make sure we send any queued up non-paste data */
-    if (tll_length(term->ptmx_buffers) > 0)
+    if (term->ptmx >= 0 && tll_length(term->ptmx_buffers) > 0)
         fdm_event_add(term->fdm, term->ptmx, EPOLLOUT);
 }
 
@@ -2922,7 +2942,9 @@ enter(void *data, struct wl_data_device *wl_data_device, uint32_t serial,
     /* Remember _which_ terminal the current DnD offer is targeting */
     xassert(seat->clipboard.window == NULL);
     tll_foreach(wayl->terms, it) {
-        if (it->item->window->term == it->item &&
+        /* No window: shutting down, waiting for its client to terminate */
+        if (it->item->window != NULL &&
+            it->item->window->term == it->item &&
             term_surface_kind(it->item, surface) == TERM_SURF_GRID &&
             !it->item->is_sending_paste_data)
         {

@@ -13,6 +13,7 @@
 #include "render.h"
 #include "search.h"
 #include "selection.h"
+#include "tabs.h"
 #include "terminal.h"
 #include "util.h"
 #include "wayland.h"
@@ -212,7 +213,7 @@ done(void *data, struct zwp_text_input_v3 *zwp_text_input_v3,
                 search_add_chars(term, text, len);
                 search_find_next(term, SEARCH_BACKWARD_SAME_POSITION);
                 render_refresh_search(term);
-            } else {
+            } else if (!tab_ime_commit(term, text)) {
                 term_to_slave(term, text, len);
                 term_reset_view(term);
                 selection_cancel(term);

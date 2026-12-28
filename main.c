@@ -47,7 +47,7 @@ fdm_sigint(struct fdm *fdm, int signo, void *data)
 }
 
 struct sigusr_context {
-    struct terminal *term;
+    struct wayland *wayl;
     struct server *server;
 };
 
@@ -64,10 +64,9 @@ fdm_sigusr(struct fdm *fdm, int signo, void *data)
         else
             server_global_theme_switch_to_light(ctx->server);
     } else {
-        if (signo == SIGUSR1)
-            term_theme_switch_to_dark(ctx->term);
-        else
-            term_theme_switch_to_light(ctx->term);
+        term_theme_switch_all(
+            ctx->wayl,
+            signo == SIGUSR1 ? COLOR_THEME_DARK : COLOR_THEME_LIGHT);
     }
 
     return true;
@@ -698,7 +697,7 @@ main(int argc, char *const *argv)
     }
 
     struct sigusr_context sigusr_context = {
-        .term = term,
+        .wayl = wayl,
         .server = server,
     };
 

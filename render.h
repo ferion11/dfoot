@@ -50,6 +50,9 @@ bool render_xcursor_is_valid(const struct seat *seat, const char *cursor);
 
 void render_overlay(struct terminal *term);
 
+/* Unmaps the overlay. It is the window's, but each tab has its own state */
+void render_overlay_unmap(struct terminal *term);
+
 struct render_worker_context {
     int my_id;
     struct terminal *term;

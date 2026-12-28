@@ -268,9 +268,8 @@ notif_done(struct reaper *reaper, pid_t pid, int status, void *data)
         LOG_DBG("notification %s closed",
                 notif->id != NULL ? notif->id : "<unset>");
 
-        if (notif->activated && notif->focus) {
-            if (!term->shutdown.in_progress)
-                tab_activate(term);
+        if (notif->activated && notif->focus && !term->shutdown.in_progress) {
+            tab_activate(term);
 
             if (notif->xdg_token == NULL) {
                 /* No token so request our own and let the compositor decide focus vs. urgency */

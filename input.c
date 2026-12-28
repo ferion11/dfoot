@@ -3877,6 +3877,27 @@ wl_touch_down(void *data, struct wl_touch *wl_touch, uint32_t serial,
     seat->touch.id = id;
 }
 
+/*
+ * Touch events are translated to pointer events, with the pointer's
+ * focus temporarily moved to 'term'. This may have switched tab.
+ */
+static void
+touch_restore_focus(struct seat *seat, struct terminal *term,
+                    struct terminal *old_focus,
+                    enum term_surface old_active_surface)
+{
+    struct terminal *active = term->window->term;
+
+    if (active != term) {
+        term->active_surface = TERM_SURF_NONE;
+        if (old_focus == term)
+            old_focus = active;
+    }
+
+    seat->mouse_focus = old_focus;
+    active->active_surface = old_active_surface;
+}
+
 static void
 wl_touch_up(void *data, struct wl_touch *wl_touch, uint32_t serial,
             uint32_t time, int32_t id)
@@ -3918,8 +3939,7 @@ wl_touch_up(void *data, struct wl_touch *wl_touch, uint32_t serial,
         break;
     }
 
-    seat->mouse_focus = old_term;
-    term->active_surface = old_active_surface;
+    touch_restore_focus(seat, term, old_term, old_active_surface);
 }
 
 static void
@@ -3966,8 +3986,7 @@ wl_touch_motion(void *data, struct wl_touch *wl_touch, uint32_t time,
         break;
     }
 
-    seat->mouse_focus = old_term;
-    term->active_surface = old_active_surface;
+    touch_restore_focus(seat, term, old_term, old_active_surface);
 }
 
 static void

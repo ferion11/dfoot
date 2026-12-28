@@ -1729,6 +1729,10 @@ handle_global_remove(void *data, struct wl_registry *registry, uint32_t name)
          */
 
         tll_foreach(wayl->terms, t) {
+            /* Shutting down, waiting for its client to terminate */
+            if (t->item->window == NULL)
+                continue;
+
             tll_foreach(t->item->window->on_outputs, o) {
                 if (o->item->output == mon->output) {
                     surface_leave(t->item->window, NULL, mon->output);

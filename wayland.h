@@ -407,6 +407,9 @@ struct wl_window {
         struct fcft_font *font;
         float font_scale;
         bool dirty;
+
+        /* Colors it was last rendered with */
+        uint32_t fg, bg;
     } tab_bar;
 
     /*

@@ -1041,13 +1041,19 @@ static void
 from_clipboard_cb(char *text, size_t size, void *user)
 {
     struct terminal *term = user;
-    search_add_chars(term, text, size);
+
+    /* The search may have been cancelled while waiting for the data */
+    if (term->is_searching)
+        search_add_chars(term, text, size);
 }
 
 static void
 from_clipboard_done(void *user)
 {
     struct terminal *term = user;
+
+    if (!term->is_searching || term->shutdown.in_progress)
+        return;
 
     LOG_DBG("search: buffer: %ls", (const wchar_t *)term->search.buf);
     search_find_next(term, SEARCH_BACKWARD_SAME_POSITION);

@@ -514,6 +514,10 @@ struct terminal {
         size_t sz;
         size_t lines;
     } paste_confirm;
+
+    /* Clipboard data being received, on behalf of this terminal */
+    tll(struct clipboard_receive *) clipboard_receives;
+
     ptmx_buffer_list_t ptmx_buffers;
     ptmx_buffer_list_t ptmx_paste_buffers;
 
@@ -1034,6 +1038,9 @@ void term_send_size_notification(struct terminal *term);
 void term_theme_switch_to_dark(struct terminal *term);
 void term_theme_switch_to_light(struct terminal *term);
 void term_theme_toggle(struct terminal *term);
+
+/* Switches all terminals, including all tabs */
+void term_theme_switch_all(struct wayland *wayl, enum which_color_theme theme);
 const struct color_theme *term_theme_get(const struct terminal *term);
 
 static inline void term_reset_grapheme_state(struct terminal *term)

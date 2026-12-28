@@ -81,6 +81,12 @@ void tab_rename_input(
     struct seat *seat, struct terminal *term, uint32_t key, xkb_keysym_t sym);
 
 /*
+ * Text from an input method. Returns false if it is for the client,
+ * i.e. when neither renaming the tab, nor asking the user something.
+ */
+bool tab_ime_commit(struct terminal *term, const char *text);
+
+/*
  * Removes the terminal from its window's tab list. Returns true if
  * it was the last tab, in which case the caller should destroy the
  * window.

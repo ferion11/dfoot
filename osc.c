@@ -178,7 +178,7 @@ from_clipboard_done(void *user)
     term->is_sending_paste_data = false;
 
     /* Make sure we send any queued up non-paste data */
-    if (tll_length(term->ptmx_buffers) > 0)
+    if (term->ptmx >= 0 && tll_length(term->ptmx_buffers) > 0)
         fdm_event_add(term->fdm, term->ptmx, EPOLLOUT);
 
     free(ctx);

@@ -691,18 +691,12 @@ void
 server_global_theme_switch_to_dark(struct server *server)
 {
     server->conf->initial_color_theme = COLOR_THEME_DARK;
-    tll_foreach(server->clients, it)
-        term_theme_switch_to_dark(it->item->instance->terminal);
-    tll_foreach(server->terminals, it)
-        term_theme_switch_to_dark(it->item->terminal);
+    term_theme_switch_all(server->wayl, COLOR_THEME_DARK);
 }
 
 void
 server_global_theme_switch_to_light(struct server *server)
 {
     server->conf->initial_color_theme = COLOR_THEME_LIGHT;
-    tll_foreach(server->clients, it)
-        term_theme_switch_to_light(it->item->instance->terminal);
-    tll_foreach(server->terminals, it)
-        term_theme_switch_to_light(it->item->terminal);
+    term_theme_switch_all(server->wayl, COLOR_THEME_LIGHT);
 }

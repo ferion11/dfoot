@@ -16,6 +16,7 @@
 #include "input.h"
 #include "render.h"
 #include "search.h"
+#include "selection.h"
 #include "terminal.h"
 #include "url-mode.h"
 #include "util.h"
@@ -52,6 +53,9 @@ tab_new(struct terminal *term)
      * may exit before this tab does.
      */
     struct config *conf = config_clone(term->conf);
+
+    /* It may have been switched since the configuration was loaded */
+    conf->initial_color_theme = term->colors.active_theme;
 
     struct terminal *tab = term_init(
         conf, term->fdm, term->reaper, term->wl, term->foot_exe, term->cwd,
@@ -137,6 +141,40 @@ switch_seat_focus(struct terminal *old, struct terminal *new)
     }
 }
 
+/*
+ * The question to close the tabs to the left/right of, or other than,
+ * the active tab, is about other tabs when the active tab is changed,
+ * or moved.
+ */
+static void
+confirm_close_scope_changed(struct wl_window *win)
+{
+    if (win->confirm_close != TAB_CLOSE_NONE &&
+        win->confirm_close != TAB_CLOSE_ALL)
+    {
+        win->confirm_close = TAB_CLOSE_NONE;
+        render_refresh(win->term);
+    }
+}
+
+/* The button will be released in another tab; end the selection here */
+static void
+finalize_ongoing_selection(struct terminal *term)
+{
+    if (!term->selection.ongoing || term->shutdown.in_progress)
+        return;
+
+    tll_foreach(term->wl->seats, it) {
+        if (it->item.mouse_focus == term) {
+            selection_finalize(&it->item, term, it->item.selection_serial);
+            return;
+        }
+    }
+
+    selection_stop_scroll_timer(term);
+    term->selection.ongoing = false;
+}
+
 void
 tab_activate(struct terminal *new)
 {
@@ -163,6 +201,9 @@ tab_activate(struct terminal *new)
         search_cancel(old);
     if (urls_mode_is_active(old))
         urls_reset(old);
+    finalize_ongoing_selection(old);
+    confirm_close_scope_changed(win);
+    render_overlay_unmap(old);
 
     win->term = new;
 
@@ -175,6 +216,15 @@ tab_activate(struct terminal *new)
      * done before giving it keyboard focus */
     if (!new->shutdown.in_progress && logical_width > 0. && logical_height > 0.)
         wayl_win_tab_sync_size(new, logical_width, logical_height, true);
+
+    /* The size to restore belongs to the window, not to the tab */
+    if ((win->is_maximized || win->is_fullscreen || win->is_tiled) &&
+        old->scale > 0.)
+    {
+        const float ratio = new->scale / old->scale;
+        new->stashed_width = roundf(old->stashed_width * ratio);
+        new->stashed_height = roundf(old->stashed_height * ratio);
+    }
 
     switch_seat_focus(old, new);
 
@@ -277,6 +327,7 @@ tab_move(struct wl_window *win, int direction)
 
         it->item = other->item;
         other->item = win->term;
+        confirm_close_scope_changed(win);
         render_refresh_tab_bar(win);
         return;
     }
@@ -348,6 +399,70 @@ rename_append(struct terminal *term, char32_t wc)
 
     r->buf[r->len++] = wc;
     r->buf[r->len] = U'\0';
+}
+
+static void
+rename_append_text(struct terminal *term, const char *text)
+{
+    char32_t *wcs = ambstoc32(text);
+    if (wcs == NULL)
+        return;
+
+    for (const char32_t *wc = wcs; *wc != U'\0'; wc++) {
+        /* Skip control characters */
+        if (*wc < 0x20 || (*wc >= 0x7f && *wc < 0xa0))
+            continue;
+        rename_append(term, *wc);
+    }
+
+    free(wcs);
+    render_refresh_tab_bar(term->window);
+}
+
+bool
+tab_ime_commit(struct terminal *term, const char *text)
+{
+    if (term->window->confirm_close != TAB_CLOSE_NONE ||
+        term->paste_confirm.active)
+    {
+        /* Only answered with keys */
+        return true;
+    }
+
+    if (term->tab.rename.active) {
+        rename_append_text(term, text);
+        return true;
+    }
+
+    return false;
+}
+
+UNITTEST
+{
+    /* Text from input methods */
+    struct wl_window win = {0};
+    struct terminal term = {.window = &win};
+    win.term = &term;
+
+    /* For the client */
+    xassert(!tab_ime_commit(&term, "abc"));
+
+    /* Renaming; control characters are skipped */
+    term.tab.rename.active = true;
+    xassert(tab_ime_commit(&term, "ab\nc"));
+    xassert(term.tab.rename.len == 3);
+    xassert(c32cmp(term.tab.rename.buf, U"abc") == 0);
+
+    /* Asking the user something; ignored */
+    win.confirm_close = TAB_CLOSE_ALL;
+    xassert(tab_ime_commit(&term, "d"));
+    xassert(term.tab.rename.len == 3);
+    win.confirm_close = TAB_CLOSE_NONE;
+    term.paste_confirm.active = true;
+    xassert(tab_ime_commit(&term, "d"));
+    xassert(term.tab.rename.len == 3);
+
+    free(term.tab.rename.buf);
 }
 
 static void
@@ -480,19 +595,7 @@ tab_rename_input(struct seat *seat, struct terminal *term, uint32_t key,
     if (count <= 0 || count >= (int)sizeof(buf))
         return;
 
-    char32_t *wcs = ambstoc32(buf);
-    if (wcs == NULL)
-        return;
-
-    for (const char32_t *wc = wcs; *wc != U'\0'; wc++) {
-        /* Skip control characters */
-        if (*wc < 0x20 || (*wc >= 0x7f && *wc < 0xa0))
-            continue;
-        rename_append(term, *wc);
-    }
-
-    free(wcs);
-    render_refresh_tab_bar(term->window);
+    rename_append_text(term, buf);
 }
 
 void

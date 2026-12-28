@@ -4,6 +4,7 @@ dfoot's versions are listed as `[X.Y.Z]`. Those without brackets, from 1.29.0
 down, are the releases of [foot](https://codeberg.org/dnkl/foot) it is based
 on.
 
+* [Unreleased](#unreleased)
 * [0.1.0](#010---2026-12-28)
 * [1.29.0](#1-29-0)
 * [1.28.0](#1-28-0)
@@ -75,6 +76,36 @@ on.
 * [1.2.1](#1-2-1)
 * [1.2.0](#1-2-0)
 
+
+## [Unreleased]
+
+### Fixed
+
+* Crash when switching theme with `SIGUSR1`/`SIGUSR2` after the first
+  tab has been closed.
+* `SIGUSR1`/`SIGUSR2` only switched the theme of the first tab in each
+  window.
+* Crash when a tab is closed while waiting for clipboard data.
+* Crash when dragging something to a window, or unplugging a monitor,
+  while the client of a closed tab has not terminated yet.
+* Window still dimmed after switching away from, or closing, a tab
+  with an active search, visual bell or paste confirmation.
+* Text selection still following the mouse in a tab that was switched
+  away from while selecting.
+* Tab bar not using the new colors after switching theme.
+* New tabs use the current theme, not the initial one.
+* The question to close the tabs to the left or right, or the other
+  tabs, is dismissed when switching to, or moving, a tab. It asked
+  about other tabs than intended, or even about none.
+* Text from input methods goes to the tab's name when renaming a tab,
+  and is ignored when asking for confirmation, instead of being sent
+  to the client application.
+* Wrong window size after un-maximizing with another tab active than
+  when it was maximized.
+* Mouse input going to a background tab after switching tab by touch.
+* Pasting into the scrollback search, and leaving it before the data
+  has been received.
+* Writes to closed file descriptors when terminated with several tabs.
 
 ## [0.1.0] - 2026-12-28
 

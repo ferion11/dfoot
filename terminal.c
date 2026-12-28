@@ -1782,7 +1782,8 @@ term_shutdown(struct terminal *term)
     term_cursor_blink_update(term);
     xassert(term->cursor_blink.fd < 0);
 
-    fdm_del(term->fdm, term->selection.auto_scroll.fd);
+    selection_abort_receives(term);
+    selection_stop_scroll_timer(term);
     fdm_del(term->fdm, term->render.app_sync_updates.timer_fd);
     fdm_del(term->fdm, term->render.app_id.timer_fd);
     fdm_del(term->fdm, term->render.icon.timer_fd);
@@ -1834,7 +1835,6 @@ term_shutdown(struct terminal *term)
         }
     }
 
-    term->selection.auto_scroll.fd = -1;
     term->render.app_sync_updates.timer_fd = -1;
     term->render.app_id.timer_fd = -1;
     term->render.icon.timer_fd = -1;
@@ -1887,9 +1887,14 @@ term_destroy(struct terminal *term)
         }
     }
 
+    /* Not set when destroyed without term_shutdown(), e.g. on SIGTERM. Don't
+     * use the file descriptors closed below when detaching the tab */
+    term->shutdown.in_progress = true;
+
     del_utmp_record(term->conf, term->reaper, term->ptmx);
 
-    fdm_del(term->fdm, term->selection.auto_scroll.fd);
+    selection_abort_receives(term);
+    selection_stop_scroll_timer(term);
     fdm_del(term->fdm, term->render.app_sync_updates.timer_fd);
     fdm_del(term->fdm, term->render.app_id.timer_fd);
     fdm_del(term->fdm, term->render.icon.timer_fd);
@@ -1900,6 +1905,8 @@ term_destroy(struct terminal *term)
     fdm_del(term->fdm, term->blink.fd);
     fdm_del(term->fdm, term->flash.fd);
     fdm_del(term->fdm, term->ptmx);
+    term->cursor_blink.fd = -1;
+    term->ptmx = -1;
     if (term->shutdown.terminate_timeout_fd >= 0)
         fdm_del(term->fdm, term->shutdown.terminate_timeout_fd);
 
@@ -4897,6 +4904,23 @@ term_theme_switch_to_light(struct terminal *term)
     term_damage_view(term);
     term_damage_margins(term);
     render_refresh(term);
+}
+
+void
+term_theme_switch_all(struct wayland *wayl, enum which_color_theme theme)
+{
+    tll_foreach(wayl->terms, it) {
+        struct terminal *term = it->item;
+
+        /* Has no window, while waiting for its client to terminate */
+        if (term->shutdown.in_progress)
+            continue;
+
+        if (theme == COLOR_THEME_DARK)
+            term_theme_switch_to_dark(term);
+        else
+            term_theme_switch_to_light(term);
+    }
 }
 
 void

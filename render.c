@@ -1988,6 +1988,19 @@ render_overlay_single_pixel(struct terminal *term, enum overlay_style style,
 static void render_confirm_box(struct terminal *term, struct buffer *buf);
 
 void
+render_overlay_unmap(struct terminal *term)
+{
+    if (term->render.last_overlay_style == OVERLAY_NONE)
+        return;
+
+    struct wayl_sub_surface *overlay = &term->window->overlay;
+    wl_surface_attach(overlay->surface.surf, NULL, 0, 0);
+    wl_surface_commit(overlay->surface.surf);
+    term->render.last_overlay_style = OVERLAY_NONE;
+    term->render.last_overlay_buf = NULL;
+}
+
+void
 render_overlay(struct terminal *term)
 {
     struct wayl_sub_surface *overlay = &term->window->overlay;
@@ -2002,13 +2015,7 @@ render_overlay(struct terminal *term)
         OVERLAY_NONE;
 
     if (likely(style == OVERLAY_NONE)) {
-        if (term->render.last_overlay_style != OVERLAY_NONE) {
-            /* Unmap overlay sub-surface */
-            wl_surface_attach(overlay->surface.surf, NULL, 0, 0);
-            wl_surface_commit(overlay->surface.surf);
-            term->render.last_overlay_style = OVERLAY_NONE;
-            term->render.last_overlay_buf = NULL;
-        }
+        render_overlay_unmap(term);
         return;
     }
 
@@ -4181,8 +4188,13 @@ grid_render(struct terminal *term)
     render_ime_preedit(term, buf);
     render_scrollback_position(term);
 
-    if (term->window->tab_bar.dirty) {
+    if (term->window->tab_bar.dirty ||
+        term->window->tab_bar.fg != term->colors.fg ||
+        term->window->tab_bar.bg != term->colors.bg)
+    {
         term->window->tab_bar.dirty = false;
+        term->window->tab_bar.fg = term->colors.fg;
+        term->window->tab_bar.bg = term->colors.bg;
         render_tab_bar(term);
     }
 
