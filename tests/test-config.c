@@ -1627,14 +1627,15 @@ test_binding_ownership(void)
 }
 
 /* The valid fonts before an invalid one must be freed; only detected by
- * the sanitizers. */
+ * the sanitizers. Old versions of fontconfig accept unknown properties,
+ * but not invalid values. */
 static void
 test_invalid_font_in_list(void)
 {
     struct config conf = {0};
     struct context ctx = {
         .conf = &conf, .section = "main", .path = "fonts",
-        .key = "font", .value = "monospace,serif,sans:nosuch=1"};
+        .key = "font", .value = "monospace,serif,sans:weight=nosuch"};
 
     if (parse_section_main(&ctx))
         BUG("accepted an invalid font");
