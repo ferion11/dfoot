@@ -15,7 +15,8 @@ scripts/build.sh gcc               # configure + build + test (debug, -Werror)
 scripts/build.sh asan              # ASan + UBSan; also: clang, release, minimal
 tests/e2e/tabs.sh /tmp/dfoot/build/asan   # tabs, in a headless compositor
 scripts/lint.sh --available        # without --available, a missing tool fails
-scripts/fuzz.sh [seconds]          # configuration parser (clang)
+scripts/fuzz.sh config [seconds]   # configuration parser (clang)
+scripts/fuzz.sh vt [seconds]       # VT parser, grid, sixels, selections (clang)
 scripts/make-appimage.sh           # -> /tmp/dfoot/appimage/out
 tests/e2e/appimage.sh <AppImage>
 meson test -C /tmp/dfoot/build/gcc uri    # one test
@@ -31,7 +32,7 @@ session.
 | Path | Contents |
 |---|---|
 | `*.c`, `*.h` | the terminal; `tabs.c` has the tabs, `client.c` is `dfootclient` |
-| `tests/` | unit tests and fuzzer; `tests/e2e/` end-to-end |
+| `tests/` | unit tests and fuzzers; `tests/e2e/` end-to-end |
 | `scripts/` | build, test and release scripts; code generators |
 | `packaging/appimage/` | `AppRun` |
 | `doc/` | man pages (`*.scd`); `doc/adr/` decisions |
@@ -65,7 +66,9 @@ To break one, write a new ADR first and get the maintainer's approval.
 - [ ] `scripts/build.sh gcc` and `asan` pass, without new warnings
 - [ ] Bug fix: a test that fails without it. New behaviour: a test
 - [ ] Tabs, input or windows changed: `tests/e2e/tabs.sh` passes with `asan`
-- [ ] Configuration parser changed: `scripts/fuzz.sh` passes
+- [ ] Configuration parser changed: `scripts/fuzz.sh config` passes
+- [ ] VT parser, grid, sixels or selections changed: `scripts/fuzz.sh vt`
+      passes; crashes found get a case in `tests/test-vt.c`
 - [ ] `scripts/lint.sh` clean
 - [ ] New option or key binding: `dfoot.ini`, `doc/dfoot.ini.5.scd`,
       `tests/test-config.c`

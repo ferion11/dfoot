@@ -89,9 +89,13 @@ jobs:
         run: scripts/lint.sh
 
   fuzz:
-    name: fuzz the configuration parser (60 s)
+    name: fuzz ${{ matrix.target }} (60 s)
     runs-on: ubuntu-latest
     container: archlinux:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [config, vt]
     steps:
       - name: Install dependencies
         run: |
@@ -101,11 +105,11 @@ jobs:
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Fuzz
-        run: scripts/fuzz.sh 60
+        run: scripts/fuzz.sh ${{ matrix.target }} 60
       - name: Upload crashes
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: fuzz-crashes
-          path: /tmp/dfoot/fuzz/crashes/
+          name: fuzz-crashes-${{ matrix.target }}
+          path: /tmp/dfoot/fuzz/${{ matrix.target }}/crashes/
           if-no-files-found: ignore
