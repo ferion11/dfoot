@@ -4,7 +4,7 @@ dfoot's versions are listed as `[X.Y.Z]`. Those without brackets, from 1.29.0
 down, are the releases of [foot](https://codeberg.org/dnkl/foot) it is based
 on.
 
-* [Unreleased](#unreleased)
+* [0.2.0](#020---2026-12-28)
 * [0.1.0](#010---2026-12-28)
 * [1.29.0](#1-29-0)
 * [1.28.0](#1-28-0)
@@ -77,7 +77,7 @@ on.
 * [1.2.0](#1-2-0)
 
 
-## [Unreleased]
+## [0.2.0] - 2026-12-28
 
 ### Added
 
