@@ -108,6 +108,7 @@ bool wayl_win_ring_bell(const struct wl_window *win) { return true; }
 bool wayl_fractional_scaling(const struct wayland *wayl) { return true; }
 
 bool tab_detach(struct terminal *term) { return true; }
+void tab_mark_attention(struct terminal *term) {}
 
 pid_t
 spawn(struct reaper *reaper, const char *cwd, char *const argv[],
@@ -180,6 +181,17 @@ notify_close(struct terminal *term, const char *id)
 void
 notify_free(struct terminal *term, struct notification *notif)
 {
+    free(notif->id);
+    free(notif->title);
+    free(notif->body);
+    free(notif->category);
+    free(notif->app_id);
+    free(notif->icon_cache_id);
+    free(notif->icon_symbolic_name);
+    free(notif->icon_data);
+    free(notif->sound_name);
+    tll_free_and_free(notif->actions, free);
+    memset(notif, 0, sizeof(*notif));
 }
 
 void
