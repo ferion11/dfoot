@@ -30,3 +30,6 @@ option('utmp-default-helper-path', type: 'string', value: 'auto',
        description: 'Default path to the utmp helper binary. Default: auto-detect')
 
 option('fanalyzer', type: 'boolean', value: false, description: 'enable GCC static analyzer')
+
+option('fuzz', type: 'boolean', value: false,
+       description: 'Build the fuzzers (requires clang); see scripts/fuzz.sh')
