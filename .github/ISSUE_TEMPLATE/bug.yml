@@ -1,0 +1,59 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report dfoot's bugs here, not to foot or foot-tabs.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `dfoot --version`, and whether it is the AppImage
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Distribution, compositor and its version
+    validations:
+      required: true
+  - type: dropdown
+    id: upstream
+    attributes:
+      label: Does it also happen in foot?
+      options: ["Not tested", "Yes", "No"]
+    validations:
+      required: true
+  - type: checkboxes
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - label: Standalone (`dfoot`)
+        - label: Server (`dfoot --server` and `dfootclient`)
+  - type: textarea
+    id: config
+    attributes:
+      label: dfoot.ini
+      render: ini
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log
+      description: |
+        `dfoot -d info 2> dfoot.log`; for problems with windows or input, also
+        `WAYLAND_DEBUG=1 dfoot -d info 2> dfoot.wayland.log`

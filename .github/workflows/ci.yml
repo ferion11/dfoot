@@ -1,0 +1,108 @@
+# Every job runs a script of the repository: the same command works locally.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LANG: C.UTF-8
+  ARCH_PACKAGES: >-
+    base-devel git meson ninja python clang compiler-rt wayland wayland-protocols
+    libxkbcommon pixman fontconfig freetype2 harfbuzz libutf8proc fcft tllist
+    scdoc ncurses ttf-dejavu
+
+jobs:
+  build-test:
+    name: ${{ matrix.variant }} (Arch)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [gcc, clang, asan, release, minimal]
+    steps:
+      - name: Install dependencies
+        run: |
+          # shellcheck disable=SC2086
+          pacman -Syu --noconfirm --needed $ARCH_PACKAGES
+      - uses: actions/checkout@v4
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Build and test
+        run: scripts/build.sh ${{ matrix.variant }}
+      - name: Repository stays clean
+        run: test -z "$(git status --porcelain)" || { git status; exit 1; }
+
+  e2e:
+    name: tabs in a headless compositor (ASan)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install dependencies
+        run: |
+          # shellcheck disable=SC2086
+          pacman -Syu --noconfirm --needed $ARCH_PACKAGES sway wtype
+      - uses: actions/checkout@v4
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Build
+        run: scripts/build.sh asan
+      - name: Test
+        run: tests/e2e/tabs.sh /tmp/dfoot/build/asan
+
+  minimum:
+    name: gcc (Ubuntu 24.04, oldest supported)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: scripts/install-deps-ubuntu.sh
+      - name: Build and test
+        run: scripts/build.sh gcc
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install dependencies
+        run: >-
+          pacman -Syu --noconfirm --needed git python shellcheck codespell ruff mypy
+          actionlint desktop-file-utils
+      - uses: actions/checkout@v4
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Lint
+        run: scripts/lint.sh
+
+  fuzz:
+    name: fuzz the configuration parser (60 s)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install dependencies
+        run: |
+          # shellcheck disable=SC2086
+          pacman -Syu --noconfirm --needed $ARCH_PACKAGES
+      - uses: actions/checkout@v4
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Fuzz
+        run: scripts/fuzz.sh 60
+      - name: Upload crashes
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crashes
+          path: /tmp/dfoot/fuzz/crashes/
+          if-no-files-found: ignore

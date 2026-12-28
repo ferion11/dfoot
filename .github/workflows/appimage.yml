@@ -1,0 +1,71 @@
+# Continuous AppImage (x86_64): every push to master is built, tested and
+# published as the "continuous-master" pre-release
+# (dfoot-git-g<sha>-x86_64.AppImage), replacing the previous one. Pull requests
+# only build it (a workflow artifact). Tagged releases: release.yml.
+name: AppImage
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appimage-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RELEASE_TAG: continuous-master
+
+jobs:
+  appimage:
+    uses: ./.github/workflows/appimage-build.yml
+    with:
+      update_information: gh-releases-zsync|${{ github.repository_owner }}|${{ github.event.repository.name }}|continuous-master|dfoot-git-*-x86_64.AppImage.zsync
+
+  publish:
+    name: publish continuous pre-release
+    needs: appimage
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && github.repository == 'ferion11/dfoot'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Never interrupt a publish half-way (release deleted, new one not created)
+    concurrency:
+      group: publish-continuous
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dfoot-appimage
+          path: dist
+      - name: Replace the continuous pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          short=${GITHUB_SHA::7}
+          # shellcheck disable=SC2016
+          {
+            echo "Automated development build of \`master\`: **not a stable release**."
+            echo
+            echo "Commit: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
+            echo "Built: $(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo
+            echo '```'
+            printf '%s\n' "${COMMIT_MSG:-$short}" | head -n 1
+            echo '```'
+            echo
+            echo 'Run: `chmod +x dfoot-git-*-x86_64.AppImage && ./dfoot-git-*-x86_64.AppImage`'
+            echo '(x86_64, glibc 2.39+, Wayland).'
+          } > notes.md
+          gh release delete "$RELEASE_TAG" --cleanup-tag --yes || true
+          gh release create "$RELEASE_TAG" dist/* \
+            --prerelease --latest=false \
+            --target "$GITHUB_SHA" \
+            --title "Continuous build (master, $short)" \
+            --notes-file notes.md
