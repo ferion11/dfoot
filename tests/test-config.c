@@ -1293,6 +1293,34 @@ test_section_key_bindings(void)
     config_free(&conf);
 }
 
+/* Remapping an action must replace all its default bindings, and no others */
+static void
+test_default_key_bindings_replaced(void)
+{
+    for (int action = 0; action < BIND_ACTION_KEY_COUNT; action++) {
+        struct config conf = {0};
+        add_default_key_bindings(&conf);
+        struct config_key_binding_list *list = &conf.bindings.key;
+
+        size_t others = 0;
+        for (size_t i = 0; i < list->count; i++)
+            others += list->arr[i].action != action;
+
+        struct binding_aux aux = {.type = BINDING_AUX_NONE, .master_copy = true};
+        remove_from_key_bindings_list(list, action, &aux);
+
+        if (list->count != others)
+            BUG("%s: %zu bindings left, expected %zu",
+                binding_action_map[action], list->count, others);
+        for (size_t i = 0; i < list->count; i++) {
+            if (list->arr[i].action == action)
+                BUG("%s: default binding not removed", binding_action_map[action]);
+        }
+
+        free_key_binding_list(list);
+    }
+}
+
 static void
 test_section_key_bindings_collisions(void)
 {
@@ -1686,6 +1714,7 @@ main(int argc, const char *const *argv)
     test_section_csd();
     test_section_key_bindings();
     test_section_key_bindings_collisions();
+    test_default_key_bindings_replaced();
     test_section_search_bindings();
     test_section_search_bindings_collisions();
     test_section_url_bindings();

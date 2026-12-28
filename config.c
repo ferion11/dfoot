@@ -3488,6 +3488,9 @@ m(const char *text)
 static void
 add_default_key_bindings(struct config *conf)
 {
+    /* All bindings of an action must be next to each other: see
+     * remove_from_key_bindings_list() */
+
     /* The ones for tabs are those of urxvt-tabbedex. It has none to close a
      * tab; Control+<number> is for window managers that use Alt+F<number> */
     const struct config_key_binding bindings[] = {
@@ -3521,22 +3524,22 @@ add_default_key_bindings(struct config *conf)
         {BIND_ACTION_TAB_MOVE_RIGHT, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_Right}}},
         {BIND_ACTION_TAB_RENAME, m(XKB_MOD_NAME_SHIFT), {{XKB_KEY_Up}}},
         {BIND_ACTION_TAB_GOTO_1, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F1}}},
-        {BIND_ACTION_TAB_GOTO_2, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F2}}},
-        {BIND_ACTION_TAB_GOTO_3, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F3}}},
-        {BIND_ACTION_TAB_GOTO_4, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F4}}},
-        {BIND_ACTION_TAB_GOTO_5, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F5}}},
-        {BIND_ACTION_TAB_GOTO_6, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F6}}},
-        {BIND_ACTION_TAB_GOTO_7, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F7}}},
-        {BIND_ACTION_TAB_GOTO_8, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F8}}},
-        {BIND_ACTION_TAB_GOTO_9, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F9}}},
         {BIND_ACTION_TAB_GOTO_1, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_1}}},
+        {BIND_ACTION_TAB_GOTO_2, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F2}}},
         {BIND_ACTION_TAB_GOTO_2, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_2}}},
+        {BIND_ACTION_TAB_GOTO_3, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F3}}},
         {BIND_ACTION_TAB_GOTO_3, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_3}}},
+        {BIND_ACTION_TAB_GOTO_4, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F4}}},
         {BIND_ACTION_TAB_GOTO_4, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_4}}},
+        {BIND_ACTION_TAB_GOTO_5, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F5}}},
         {BIND_ACTION_TAB_GOTO_5, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_5}}},
+        {BIND_ACTION_TAB_GOTO_6, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F6}}},
         {BIND_ACTION_TAB_GOTO_6, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_6}}},
+        {BIND_ACTION_TAB_GOTO_7, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F7}}},
         {BIND_ACTION_TAB_GOTO_7, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_7}}},
+        {BIND_ACTION_TAB_GOTO_8, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F8}}},
         {BIND_ACTION_TAB_GOTO_8, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_8}}},
+        {BIND_ACTION_TAB_GOTO_9, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F9}}},
         {BIND_ACTION_TAB_GOTO_9, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_9}}},
     };
 
