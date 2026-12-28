@@ -51,7 +51,7 @@ jobs:
       - name: Install dependencies
         run: |
           # shellcheck disable=SC2086
-          pacman -Syu --noconfirm --needed $ARCH_PACKAGES sway wtype
+          pacman -Syu --noconfirm --needed $ARCH_PACKAGES sway wtype wl-clipboard grim
       - uses: actions/checkout@v4
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"

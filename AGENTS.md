@@ -22,8 +22,9 @@ meson test -C /tmp/dfoot/build/gcc uri    # one test
 /tmp/dfoot/build/gcc/dfoot         # run it
 ```
 
-The e2e tests need `wtype`, and `sway` or `fluxland`. They have their own
-runtime and home directories, and do not touch the user's session.
+The e2e tests need `wtype`, `wl-clipboard`, `grim`, and `sway` or `fluxland`.
+They have their own runtime and home directories, and do not touch the user's
+session.
 
 ## Layout
 

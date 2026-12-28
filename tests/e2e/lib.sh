@@ -45,6 +45,10 @@ cat > "$XDG_CONFIG_HOME/dfoot/dfoot.ini" << 'EOF'
 shell=/bin/sh
 [key-bindings]
 tab-last-used=Control+Shift+F3
+[colors-dark]
+background=101010
+[colors-light]
+background=f0f0f0
 EOF
 # foot's configuration must be ignored: with this one, nothing would start
 echo 'shell=/bin/false' > "$XDG_CONFIG_HOME/foot/foot.ini"
@@ -114,6 +118,23 @@ stty sane
 printf ' TERM=%s APPIMAGE=%s\n' "$TERM" "${APPIMAGE-unset}" >> "$1.tmp"
 mv "$1.tmp" "$1"
 EOF
+
+# Prints the background color of the focused tab (OSC 11)
+cat > "$tmp/background.sh" << 'EOF'
+stty raw -echo min 0 time 10
+printf '\033]11;?\033\\'
+dd bs=64 count=1 2> /dev/null | tr -d '\033\\' > "$1.tmp"
+stty sane
+mv "$1.tmp" "$1"
+EOF
+background() {
+    rm -f "$tmp/background"
+    type_line "sh $tmp/background.sh $tmp/background"
+    wait_for "the background color" has_file "$tmp/background"
+    cat "$tmp/background"
+}
+is_dark() { [[ $(background) == *rgb:1010/1010/1010* ]]; }
+is_light() { [[ $(background) == *rgb:f0f0/f0f0/f0f0* ]]; }
 
 check_sanitizers() {
     if grep -E 'ERROR: (Address|Leak)Sanitizer|runtime error:' "$tmp"/*.log; then

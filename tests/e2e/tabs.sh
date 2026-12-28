@@ -52,6 +52,82 @@ wait_for "dfoot to exit" gone "$pid"
 wait "$pid" || fail "dfoot exited with $?"
 ok "exits with its last tab"
 
+# --- the first tab is closed before the others
+"$dfoot" > "$tmp/first.log" 2>&1 &
+pid=$!
+pids+=("$pid")
+wait_for "the first shell" has_slaves 1
+sleep 0.5
+key ctrl shift t
+wait_for "a second tab" has_slaves 2
+is_dark || fail "the initial theme is not the dark one: $(background)"
+kill -USR2 "$pid"
+sleep 0.3
+is_light || fail "SIGUSR2 did not switch the active tab's theme"
+key ctrl 1
+is_light || fail "SIGUSR2 did not switch the background tab's theme"
+key ctrl shift t
+wait_for "a third tab" has_slaves 3
+is_light || fail "a new tab does not have the current theme"
+ok "theme signals switch all tabs"
+
+# The first tab's client ignores SIGHUP: it has no window, but still exists
+key ctrl 1
+type_line "trap '' HUP; exec sh -c 'echo \$\$ > $tmp/stubborn; while :; do sleep 1; done'"
+wait_for "a client that ignores SIGHUP" has_file "$tmp/stubborn"
+key ctrl shift w
+kill -USR1 "$pid"
+sleep 0.3
+is_dark || fail "SIGUSR1 did not switch theme"
+kill -KILL "$(cat "$tmp/stubborn")"
+wait_for "the first tab to be destroyed" has_slaves 2
+kill -USR2 "$pid"
+sleep 0.3
+is_light || fail "SIGUSR2 did not switch theme"
+ok "theme signals after closing the first tab"
+
+# Close a tab while the clipboard's owner has not sent the data yet
+printf 'slow' | wl-copy
+sleep 0.3
+owner=$(pgrep -n -x wl-copy)
+kill -STOP "$owner"
+key ctrl shift v
+key ctrl shift w
+wait_for "the tab to close" has_slaves 1
+sleep 2.5 # the paste times out after 2 s
+kill -CONT "$owner"
+kill "$owner"
+gone "$pid" && fail "dfoot is gone after closing a tab that was pasting"
+ok "closing a tab while pasting"
+
+# The search dims the window: not anymore when its tab is closed
+screenshot() { grim -g '0,0 400x300' "$1"; }
+type_line clear
+sleep 0.5
+screenshot "$tmp/before.png"
+key ctrl shift t
+wait_for "a second tab" has_slaves 2
+type_line "sleep 2; exit"
+key ctrl shift r
+screenshot "$tmp/search.png"
+wait_for "the tab to exit" has_slaves 1
+sleep 0.5
+screenshot "$tmp/after.png"
+cmp -s "$tmp/before.png" "$tmp/search.png" && fail "the search is not visible"
+cmp -s "$tmp/before.png" "$tmp/after.png" || fail "still dimmed after the searching tab exited"
+ok "no overlay left from a closed tab"
+
+# Aborted with several tabs, which have asked for focus events
+type_line "printf '\033[?1004h'"
+key ctrl shift t
+wait_for "a second tab" has_slaves 2
+type_line "printf '\033[?1004h'"
+sleep 0.3
+kill "$pid"
+wait_for "dfoot to exit" gone "$pid"
+if grep 'err:' "$tmp/first.log"; then fail "errors when terminated"; fi
+ok "terminated with several tabs"
+
 # --- server and client
 "$dfoot" --server > "$tmp/server.log" 2>&1 &
 pid=$!
