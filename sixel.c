@@ -2008,6 +2008,8 @@ decgri_generic(struct terminal *term, uint8_t c)
         unsigned param = term->sixel.param;
         param *= 10;
         param += c - '0';
+        /* More has no effect, but could overflow when added to the column */
+        param = min(param, (unsigned)term->sixel.max_width);
         term->sixel.repeat_count = term->sixel.param = param;
         break;
     }
@@ -2228,6 +2230,10 @@ sixel_geometry_reset(struct terminal *term)
 void
 sixel_geometry_set(struct terminal *term, unsigned width, unsigned height)
 {
+    /* Larger images would overflow the calculation of the buffer's size */
+    width = min(width, SIXEL_MAX_WIDTH);
+    height = min(height, SIXEL_MAX_HEIGHT);
+
     LOG_DBG("sixel geometry set to %ux%u", width, height);
     term->sixel.max_width = width;
     term->sixel.max_height = height;

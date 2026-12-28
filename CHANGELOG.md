@@ -133,6 +133,9 @@ on.
 * Writes to closed file descriptors when terminated with several tabs.
 * Sixel: heap corruption when the raster attributes were given more than
   once, or after a graphical newline, with a size smaller than the image.
+* Sixel: heap corruption with very large repeat counts.
+* Sixel: heap corruption when the client application raises the maximum
+  image size. It can now only be lowered from the default, 10000x10000.
 * Sixel: crash with images taller than the maximum height (10000 pixels
   by default).
 * Sixel: crash when an image is emitted below the scrolling region.

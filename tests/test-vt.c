@@ -98,6 +98,38 @@ sixel_too_tall(struct terminal *term)
     check_cursor(term);
 }
 
+/* The column plus the repeat count overflowed, to less than the width */
+static void
+sixel_repeat_too_many(struct terminal *term)
+{
+    static const char *const raster[] = {"", "\"2;1", "\"1;5"};
+
+    for (size_t i = 0; i < ALEN(raster); i++) {
+        feed(term, ESC "P7;1q");
+        feed(term, raster[i]);
+        feed(term, "~~~!4294967295~$!4294967296~$~!4294967295~");
+        feed(term, "$~~~!99999999999999999999~" ST);
+        check_cursor(term);
+    }
+    CHECK(tll_length(term->grid->sixel_images) > 0);
+}
+
+/* The client cannot raise the limits: the buffer's size would overflow */
+static void
+sixel_geometry_too_large(struct terminal *term)
+{
+    feed(term, ESC "[?2;3;2000000000;2000000000S");
+    feed(term, ESC "P7;1q\"1;1;65536;65536~~~!4294967295~" ST);
+    CHECK((unsigned)term->sixel.max_width == SIXEL_MAX_WIDTH);
+    CHECK((unsigned)term->sixel.max_height == SIXEL_MAX_HEIGHT);
+    check_cursor(term);
+
+    /* Lowering them still works */
+    feed(term, ESC "[?2;3;100;50S");
+    CHECK(term->sixel.max_width == 100);
+    CHECK(term->sixel.max_height == 50);
+}
+
 /* The screen does not scroll there: the image ends at the last row */
 static void
 sixel_below_scroll_region(struct terminal *term)
@@ -303,6 +335,8 @@ static const struct {
     CASE(sixel_ra_after_newline),
     CASE(sixel_ra_grows),
     CASE(sixel_too_tall),
+    CASE(sixel_repeat_too_many),
+    CASE(sixel_geometry_too_large),
     CASE(sixel_below_scroll_region),
     CASE(sixel_no_scrolling_wraps),
     CASE(sixel_width),
