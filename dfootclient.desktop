@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Exec=footclient
-Icon=foot
+Exec=dfootclient
+Icon=dfoot
 Terminal=false
 Categories=System;TerminalEmulator;
 Keywords=shell;prompt;command;commandline;
 
-Name=Foot Client
+Name=dfoot Client
 GenericName=Terminal
 Comment=A wayland native terminal emulator (client)

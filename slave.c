@@ -158,7 +158,7 @@ emit_one_notification(int fd, const struct user_notification *notif)
     xassert(prefix != NULL);
 
     if (write(fd, prefix, strlen(prefix)) < 0 ||
-        write(fd, "foot: ", 6) < 0 ||
+        write(fd, "dfoot: ", 7) < 0 ||
         write(fd, notif->text, strlen(notif->text)) < 0 ||
         write(fd, postfix, strlen(postfix)) < 0)
     {
@@ -474,6 +474,10 @@ slave_spawn(int ptmx, int argc, const char *cwd, char *const *argv,
         del_from_env(&custom_env, "WEZTERM_EXECUTABLE_DIR");
         del_from_env(&custom_env, "WEZTERM_UNIX_SOCKET");
         del_from_env(&custom_env, "WEZTERM_CONFIG_DIR");
+
+        /* Set by the AppImage runtime, for dfoot itself */
+        del_from_env(&custom_env, "APPIMAGE");
+        del_from_env(&custom_env, "APPDIR");
 
         /* Alacritty specific */
         del_from_env(&custom_env, "ALACRITTY_LOG");

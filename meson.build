@@ -1,5 +1,5 @@
-project('foot', 'c',
-        version: '1.29.0',
+project('dfoot', 'c',
+        version: '0.1.0',
         license: 'MIT',
         meson_version: '>=0.59.0',
         default_options: [
@@ -7,6 +7,10 @@ project('foot', 'c',
           'warning_level=1',
           'werror=true',
           'b_ndebug=if-release'])
+
+# The foot release dfoot is based on. This is what applications see
+# (XTVERSION and secondary DA); see doc/adr/0003-applications-see-foot.md
+foot_version = '1.29.0'
 
 is_debug_build = get_option('buildtype').startswith('debug')
 
@@ -221,7 +225,7 @@ version = custom_target(
   'generate_version',
   build_always_stale: true,
   output: 'version.h',
-  command: [env, 'LC_ALL=C', generate_version_sh, meson.project_version(), '@CURRENT_SOURCE_DIR@', '@OUTPUT@'])
+  command: [env, 'LC_ALL=C', generate_version_sh, meson.project_version(), foot_version, '@CURRENT_SOURCE_DIR@', '@OUTPUT@'])
 
 python = find_program('python3', native: true)
 generate_builtin_terminfo_py = files('scripts/generate-builtin-terminfo.py')
@@ -316,7 +320,7 @@ if get_option('b_pgo') == 'generate'
 endif
 
 executable(
-  'foot',
+  'dfoot',
   'async.c', 'async.h',
   'box-drawing.c', 'box-drawing.h',
   'config.c', 'config.h',
@@ -351,7 +355,7 @@ executable(
   install: true)
 
 executable(
-  'footclient',
+  'dfootclient',
   'client.c', 'client-protocol.h',
   'foot-features.c', 'foot-features.h',
   'macros.h',
@@ -362,7 +366,7 @@ executable(
   install: true)
 
 install_data(
-  'foot.desktop', 'foot-server.desktop', 'footclient.desktop',
+  'dfoot.desktop', 'dfoot-server.desktop', 'dfootclient.desktop',
   install_dir: join_paths(get_option('datadir'), 'applications'))
 
 systemd = dependency('systemd', required: false)
@@ -380,27 +384,27 @@ if systemd.found() or custom_systemd_units_dir != ''
 
   configure_file(
     configuration: configuration,
-    input: 'foot-server.service.in',
+    input: 'dfoot-server.service.in',
     output: '@BASENAME@',
     install_dir: systemd_units_dir
     )
 
   install_data(
-    'foot-server.socket',
+    'dfoot-server.socket',
     install_dir: systemd_units_dir)
 endif
 
 scdoc = dependency('scdoc', native: true, required: get_option('docs'))
-install_data('foot.ini', install_dir: join_paths(get_option('sysconfdir'), 'xdg', 'foot'))
+install_data('dfoot.ini', install_dir: join_paths(get_option('sysconfdir'), 'xdg', 'dfoot'))
 if scdoc.found()
   install_data(
     'LICENSE', 'README.md', 'CHANGELOG.md',
-    install_dir: join_paths(get_option('datadir'), 'doc', 'foot'))
+    install_dir: join_paths(get_option('datadir'), 'doc', 'dfoot'))
   subdir('doc')
 endif
 
 if get_option('themes')
-  install_subdir('themes', install_dir: join_paths(get_option('datadir'), 'foot'))
+  install_subdir('themes', install_dir: join_paths(get_option('datadir'), 'dfoot'))
 endif
 
 terminfo_base_name = get_option('terminfo-base-name')

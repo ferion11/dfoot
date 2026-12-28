@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Exec=dfoot
+Icon=dfoot
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=shell;prompt;command;commandline;
+
+Name=dfoot
+GenericName=Terminal
+Comment=A wayland native terminal emulator

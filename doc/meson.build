@@ -7,8 +7,8 @@ if utmp_backend != 'none'
                    : '@0@'.format(utmp_del))
   utmp_path = utmp_default_helper_path
 else
-  utmp_add_args = '<no utmp support in foot>'
-  utmp_del_args = '<no utmp support in foot>'
+  utmp_add_args = '<no utmp support in dfoot>'
+  utmp_del_args = '<no utmp support in dfoot>'
   utmp_path = 'none'
 endif
 
@@ -23,10 +23,10 @@ conf_data = configuration_data(
   }
 )
 
-foreach man_src : [{'name': 'foot', 'section' : 1},
-                   {'name': 'foot.ini', 'section': 5},
-                   {'name': 'footclient', 'section': 1},
-                   {'name': 'foot-ctlseqs', 'section': 7}]
+foreach man_src : [{'name': 'dfoot', 'section' : 1},
+                   {'name': 'dfoot.ini', 'section': 5},
+                   {'name': 'dfootclient', 'section': 1},
+                   {'name': 'dfoot-ctlseqs', 'section': 7}]
   name = man_src['name']
   section = man_src['section']
   out = '@0@.@1@'.format(name, section)

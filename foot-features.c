@@ -2,7 +2,7 @@
 #include "version.h"
 
 const char version_and_features[] =
-    "version: " FOOT_VERSION
+    "version: " DFOOT_VERSION " (based on foot " FOOT_VERSION ")"
 
 #if defined(FOOT_PGO_ENABLED) && FOOT_PGO_ENABLED
     " +pgo"

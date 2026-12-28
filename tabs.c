@@ -329,7 +329,7 @@ tab_title(const struct terminal *term)
 {
     if (term->tab.title != NULL)
         return term->tab.title;
-    return term->window_title != NULL ? term->window_title : "foot";
+    return term->window_title != NULL ? term->window_title : "dfoot";
 }
 
 static void

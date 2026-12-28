@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reads url.regex from foot.ini, escapes it and writes it to foot.ini.5.scd"""
+"""Reads url.regex from dfoot.ini, escapes it and writes it to dfoot.ini.5.scd"""
 
 import re
 from pathlib import Path
@@ -34,8 +34,8 @@ def update_default(scdoc: str, section: str, option: str, default: str) -> str:
 
 
 if __name__ == "__main__":
-    ini_lines = Path("foot.ini").read_text().splitlines()
-    ini_scd = Path("doc/foot.ini.5.scd")
+    ini_lines = Path("dfoot.ini").read_text().splitlines()
+    ini_scd = Path("doc/dfoot.ini.5.scd")
     scdoc = ini_scd.read_text()
 
     url_regex = find_commented_default(ini_lines, "url", "regex")
