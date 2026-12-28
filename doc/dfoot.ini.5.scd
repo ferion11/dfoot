@@ -1654,7 +1654,7 @@ e.g. *search-start=none*.
 	- Middle click: close the tab.
 	- Scroll wheel: switch to the next/previous tab.
 	
-	Default: _Control+Shift+t_.
+	Default: _Shift+Down_.
 
 *tab-close*
 	Closes the current tab. Closing the last tab closes the
@@ -1662,11 +1662,11 @@ e.g. *search-start=none*.
 
 *tab-next*, *tab-prev*
 	Switches to the next, or previous, tab. Wraps around at the
-	first and last tab. Default: _Control+Next_ and _Control+Prior_
-	(i.e. Control+PageDown and Control+PageUp).
+	first and last tab. Default: _Shift+Right_ and _Shift+Left_.
 
 *tab-goto-1* .. *tab-goto-9*
-	Switches to the specified tab. Default: _Control+1_ .. _Control+9_.
+	Switches to the specified tab. Default: _Mod1+F1 Control+1_ ..
+	_Mod1+F9 Control+9_.
 
 *tab-first*, *tab-last*
 	Switches to the first, or last, tab. Default: _none_.
@@ -1677,7 +1677,8 @@ e.g. *search-start=none*.
 
 *tab-move-left*, *tab-move-right*
 	Moves the current tab one step to the left, or right, in the tab
-	bar. Default: _Control+Shift+Prior_ and _Control+Shift+Next_.
+	bar. Wraps around at the first and last position. Default:
+	_Control+Left_ and _Control+Right_.
 
 *tab-move-first*, *tab-move-last*
 	Moves the current tab to the start, or end, of the tab
@@ -1698,14 +1699,14 @@ e.g. *search-start=none*.
 	- Enter: save the new name. An empty name reverts to showing the
 	  window title (as set by the application).
 	- Escape, Ctrl+c, Ctrl+g: cancel.
-	- Backspace: delete the previous character.
+	- Backspace, Ctrl+h: delete the previous character.
 	- Ctrl+Backspace: delete the previous word.
 	- Ctrl+u: clear the name.
 	
 	The name is only used in the tab bar; it does not change the
 	window title.
 	
-	Default: _none_.
+	Default: _Shift+Up_.
 
 # SECTION: search-bindings
 

@@ -3488,6 +3488,8 @@ m(const char *text)
 static void
 add_default_key_bindings(struct config *conf)
 {
+    /* The ones for tabs are those of urxvt-tabbedex. It has none to close a
+     * tab; Control+<number> is for window managers that use Alt+F<number> */
     const struct config_key_binding bindings[] = {
         {BIND_ACTION_SCROLLBACK_UP_PAGE, m(XKB_MOD_NAME_SHIFT), {{XKB_KEY_Prior}}},
         {BIND_ACTION_SCROLLBACK_UP_PAGE, m(XKB_MOD_NAME_SHIFT), {{XKB_KEY_KP_Prior}}},
@@ -3511,12 +3513,22 @@ add_default_key_bindings(struct config *conf)
         {BIND_ACTION_UNICODE_INPUT, m(XKB_MOD_NAME_CTRL "+" XKB_MOD_NAME_SHIFT), {{XKB_KEY_u}}},
         {BIND_ACTION_PROMPT_PREV, m(XKB_MOD_NAME_CTRL "+" XKB_MOD_NAME_SHIFT), {{XKB_KEY_z}}},
         {BIND_ACTION_PROMPT_NEXT, m(XKB_MOD_NAME_CTRL "+" XKB_MOD_NAME_SHIFT), {{XKB_KEY_x}}},
-        {BIND_ACTION_TAB_NEW, m(XKB_MOD_NAME_CTRL "+" XKB_MOD_NAME_SHIFT), {{XKB_KEY_t}}},
+        {BIND_ACTION_TAB_NEW, m(XKB_MOD_NAME_SHIFT), {{XKB_KEY_Down}}},
         {BIND_ACTION_TAB_CLOSE, m(XKB_MOD_NAME_CTRL "+" XKB_MOD_NAME_SHIFT), {{XKB_KEY_w}}},
-        {BIND_ACTION_TAB_NEXT, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_Next}}},
-        {BIND_ACTION_TAB_PREV, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_Prior}}},
-        {BIND_ACTION_TAB_MOVE_LEFT, m(XKB_MOD_NAME_CTRL "+" XKB_MOD_NAME_SHIFT), {{XKB_KEY_Prior}}},
-        {BIND_ACTION_TAB_MOVE_RIGHT, m(XKB_MOD_NAME_CTRL "+" XKB_MOD_NAME_SHIFT), {{XKB_KEY_Next}}},
+        {BIND_ACTION_TAB_NEXT, m(XKB_MOD_NAME_SHIFT), {{XKB_KEY_Right}}},
+        {BIND_ACTION_TAB_PREV, m(XKB_MOD_NAME_SHIFT), {{XKB_KEY_Left}}},
+        {BIND_ACTION_TAB_MOVE_LEFT, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_Left}}},
+        {BIND_ACTION_TAB_MOVE_RIGHT, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_Right}}},
+        {BIND_ACTION_TAB_RENAME, m(XKB_MOD_NAME_SHIFT), {{XKB_KEY_Up}}},
+        {BIND_ACTION_TAB_GOTO_1, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F1}}},
+        {BIND_ACTION_TAB_GOTO_2, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F2}}},
+        {BIND_ACTION_TAB_GOTO_3, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F3}}},
+        {BIND_ACTION_TAB_GOTO_4, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F4}}},
+        {BIND_ACTION_TAB_GOTO_5, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F5}}},
+        {BIND_ACTION_TAB_GOTO_6, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F6}}},
+        {BIND_ACTION_TAB_GOTO_7, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F7}}},
+        {BIND_ACTION_TAB_GOTO_8, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F8}}},
+        {BIND_ACTION_TAB_GOTO_9, m(XKB_MOD_NAME_ALT), {{XKB_KEY_F9}}},
         {BIND_ACTION_TAB_GOTO_1, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_1}}},
         {BIND_ACTION_TAB_GOTO_2, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_2}}},
         {BIND_ACTION_TAB_GOTO_3, m(XKB_MOD_NAME_CTRL), {{XKB_KEY_3}}},

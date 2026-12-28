@@ -320,10 +320,12 @@ tab_move(struct wl_window *win, int direction)
         if (it->item != win->term)
             continue;
 
-        /* Doesn't wrap around */
         __typeof__(it) other = direction < 0 ? it->prev : it->next;
-        if (other == NULL)
+        if (other == NULL) {
+            /* Wrap around */
+            tab_move_to(win, direction < 0 ? tll_length(win->tabs) - 1 : 0);
             return;
+        }
 
         it->item = other->item;
         other->item = win->term;
@@ -560,6 +562,13 @@ tab_rename_input(struct seat *seat, struct terminal *term, uint32_t key,
 
     if (seat->kbd.ctrl) {
         switch (sym) {
+        case XKB_KEY_h:
+            /* Same as backspace */
+            if (r->len > 0)
+                r->buf[--r->len] = U'\0';
+            render_refresh_tab_bar(term->window);
+            break;
+
         case XKB_KEY_u:
             /* Clear */
             r->len = 0;

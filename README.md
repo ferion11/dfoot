@@ -170,6 +170,26 @@ These are the default shortcuts. See `man dfoot.ini` and the example
 
 #### Normal mode
 
+The shortcuts for tabs are those of urxvt-tabbedex:
+
+<kbd>shift</kbd>+<kbd>down</kbd>
+: New tab
+
+<kbd>shift</kbd>+<kbd>left</kbd>/<kbd>right</kbd>
+: Previous/next tab
+
+<kbd>ctrl</kbd>+<kbd>left</kbd>/<kbd>right</kbd>
+: Move the tab to the left/right
+
+<kbd>shift</kbd>+<kbd>up</kbd>
+: Rename the tab
+
+<kbd>alt</kbd>+<kbd>F1</kbd> .. <kbd>F9</kbd>, <kbd>ctrl</kbd>+<kbd>1</kbd> .. <kbd>9</kbd>
+: Go to the first .. ninth tab
+
+<kbd>ctrl</kbd>+<kbd>shift</kbd>+<kbd>w</kbd>
+: Close the tab
+
 <kbd>shift</kbd>+<kbd>page up</kbd>/<kbd>page down</kbd>
 : Scroll up/down in history
 

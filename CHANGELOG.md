@@ -79,6 +79,18 @@ on.
 
 ## [Unreleased]
 
+### Changed
+
+* The default key bindings for tabs are those of urxvt-tabbedex:
+  `Shift+Down` (`tab-new`), `Shift+Left`/`Shift+Right` (`tab-prev`,
+  `tab-next`), `Control+Left`/`Control+Right` (`tab-move-left`,
+  `tab-move-right`), `Shift+Up` (`tab-rename`), and `Mod1+F1` ..
+  `Mod1+F9` (`tab-goto-1` .. `tab-goto-9`, in addition to `Control+1`
+  .. `Control+9`). `Control+Shift+t`, `Control+Page_Up/Page_Down` and
+  `Control+Shift+Page_Up/Page_Down` are no longer bound.
+* `tab-move-left` and `tab-move-right` wrap around.
+* `Ctrl+h` deletes the previous character when renaming a tab.
+
 ### Fixed
 
 * Crash when switching theme with `SIGUSR1`/`SIGUSR2` after the first

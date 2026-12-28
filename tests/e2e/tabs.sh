@@ -26,7 +26,7 @@ grep -qE '^P>\|foot\([0-9]+\.[0-9]+\.[0-9]+\) TERM=foot ' "$tmp/probe" ||
     fail "terminal identity: $(cat "$tmp/probe")"
 ok "applications see foot: $(cat "$tmp/probe")"
 
-key ctrl shift t
+key shift Down
 wait_for "a second tab" has_slaves 2
 second=$(shell_pid)
 [[ $first != "$second" ]] || fail "the new tab is not focused"
@@ -34,14 +34,39 @@ ok "new tab"
 
 key ctrl 1
 [[ $(shell_pid) == "$first" ]] || fail "Control+1 did not go to the first tab"
-key ctrl Next
-[[ $(shell_pid) == "$second" ]] || fail "Control+PageDown did not go to the second tab"
+key shift Right
+[[ $(shell_pid) == "$second" ]] || fail "Shift+Right did not go to the second tab"
 key ctrl shift F3
 [[ $(shell_pid) == "$first" ]] || fail "tab-last-used did not go back"
+key shift Left
+[[ $(shell_pid) == "$second" ]] || fail "Shift+Left did not wrap around"
+key alt F1
+[[ $(shell_pid) == "$first" ]] || fail "Alt+F1 did not go to the first tab"
 ok "switching tabs"
 
+# The first tab, moved to the left, becomes the last one
+key ctrl Left
+key ctrl 1
+[[ $(shell_pid) == "$second" ]] || fail "Control+Left did not wrap around"
+key ctrl Left
+key ctrl 1
+[[ $(shell_pid) == "$first" ]] || fail "Control+Left did not move the tab back"
+key ctrl Right
+key ctrl 1
+[[ $(shell_pid) == "$second" ]] || fail "Control+Right did not move the tab"
+key ctrl 2
+key ctrl Right
+key ctrl 1
+[[ $(shell_pid) == "$first" ]] || fail "Control+Right did not wrap around"
+
+# Keyboard input goes to the name, not to the shell
+key shift Up
+type_line "exit"
+[[ $(shell_pid) == "$first" ]] || fail "Shift+Up did not rename the tab"
+ok "moving and renaming tabs"
+
 # The exit code of dfoot is that of its first tab: close the other one
-key ctrl Next
+key shift Right
 key ctrl shift w
 wait_for "the tab to close" has_slaves 1
 [[ $(shell_pid) == "$first" ]] || fail "wrong tab focused after closing one"
@@ -58,7 +83,7 @@ pid=$!
 pids+=("$pid")
 wait_for "the first shell" has_slaves 1
 sleep 0.5
-key ctrl shift t
+key shift Down
 wait_for "a second tab" has_slaves 2
 is_dark || fail "the initial theme is not the dark one: $(background)"
 kill -USR2 "$pid"
@@ -66,7 +91,7 @@ sleep 0.3
 is_light || fail "SIGUSR2 did not switch the active tab's theme"
 key ctrl 1
 is_light || fail "SIGUSR2 did not switch the background tab's theme"
-key ctrl shift t
+key shift Down
 wait_for "a third tab" has_slaves 3
 is_light || fail "a new tab does not have the current theme"
 ok "theme signals switch all tabs"
@@ -105,7 +130,7 @@ screenshot() { grim -g '0,0 400x300' "$1"; }
 type_line clear
 sleep 0.5
 screenshot "$tmp/before.png"
-key ctrl shift t
+key shift Down
 wait_for "a second tab" has_slaves 2
 type_line "sleep 2; exit"
 key ctrl shift r
@@ -119,7 +144,7 @@ ok "no overlay left from a closed tab"
 
 # Aborted with several tabs, which have asked for focus events
 type_line "printf '\033[?1004h'"
-key ctrl shift t
+key shift Down
 wait_for "a second tab" has_slaves 2
 type_line "printf '\033[?1004h'"
 sleep 0.3
@@ -136,7 +161,7 @@ wait_for "the server's socket" test -S "$XDG_RUNTIME_DIR/dfoot-$WAYLAND_DISPLAY.
 "$client" --no-wait > "$tmp/client.log" 2>&1
 wait_for "a client window" has_slaves 1
 sleep 0.5
-key ctrl shift t
+key shift Down
 wait_for "a tab in the client window" has_slaves 2
 type_line exit
 wait_for "the tab to exit" has_slaves 1

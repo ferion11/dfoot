@@ -45,7 +45,7 @@ kill -HUP "$first"
 wait_for "the first instance to exit" gone "$pid"
 sleep 0.5
 [[ $(shell_pid) == "$second" ]] || fail "the new instance did not survive the first"
-key ctrl shift t
+key shift Down
 sleep 0.5
 [[ $(shell_pid) != "$second" ]] || fail "no new tab in the new instance"
 ok "a spawned instance outlives the first one"
