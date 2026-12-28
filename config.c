@@ -848,6 +848,8 @@ value_to_fonts(struct context *ctx)
 
 err:
     free(copy);
+    for (size_t i = 0; i < count; i++)
+        free(fonts[i].pattern);
     free(fonts);
     return (struct config_font_list){.arr = NULL, .count = 0};
 }
@@ -1993,12 +1995,15 @@ remove_from_key_bindings_list(struct config_key_binding_list *bindings,
                 remove_first_idx = i;
 
             xassert(remove_first_idx + remove_count - 1 == i);
-            free_key_binding(binding);
         }
     }
 
     if (remove_count == 0)
         return;
+
+    /* Not in the loop above: the bindings share the data compared there */
+    for (size_t i = 0; i < remove_count; i++)
+        free_key_binding(&bindings->arr[remove_first_idx + i]);
 
     size_t move_count = bindings->count - (remove_first_idx + remove_count);
 
@@ -3351,7 +3356,7 @@ parse_config_file(FILE *f, struct config *conf, const char *path, bool errors_ar
         /* Split up into key/value pair + trailing comment separated by blank */
         char *key_value = line;
         char *kv_trailing = &line[len - 1];
-        char *comment = &line[1];
+        char *comment = line;
         while (comment[1] != '\0') {
             if (isblank(comment[0]) && comment[1] == '#') {
                 comment[1] = '\0'; /* Terminate key/value pair */

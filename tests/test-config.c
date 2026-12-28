@@ -1593,6 +1593,14 @@ test_binding_ownership(void)
     };
 
     for (size_t i = 0; i < ALEN(tests); i++) {
+        /* Replaced by the tested value, when it is valid */
+        if (tests[i].valid) {
+            ctx.key = "pipe-visible";
+            ctx.value = "[sh -c x] Control+x Control+y Control+z";
+            if (!parse_section_key_bindings(&ctx))
+                BUG("failed to parse the binding to be replaced");
+        }
+
         ctx.key = "pipe-visible";
         ctx.value = tests[i].value;
 
@@ -1616,6 +1624,45 @@ test_binding_ownership(void)
         BUG("text-bindings: failed to unmap");
 
     config_free(&conf);
+}
+
+/* The valid fonts before an invalid one must be freed; only detected by
+ * the sanitizers. */
+static void
+test_invalid_font_in_list(void)
+{
+    struct config conf = {0};
+    struct context ctx = {
+        .conf = &conf, .section = "main", .path = "fonts",
+        .key = "font", .value = "monospace,serif,sans:nosuch=1"};
+
+    if (parse_section_main(&ctx))
+        BUG("accepted an invalid font");
+    if (conf.fonts[0].count != 0)
+        BUG("fonts were set from an invalid list");
+    config_free(&conf);
+}
+
+/* A key of a single character, at the very end of the line buffer. Only
+ * detected by the sanitizers. */
+static void
+test_single_character_line(void)
+{
+    for (size_t indent = 0; indent < 512; indent++) {
+        char text[513];
+        memset(text, ' ', indent);
+        text[indent] = 'a';
+
+        FILE *f = fmemopen(text, indent + 1, "r");
+        if (f == NULL)
+            BUG("fmemopen() failed");
+
+        struct config conf = {0};
+        if (parse_config_file(f, &conf, "single-character", true))
+            BUG("accepted a line without a value");
+        config_free(&conf);
+        fclose(f);
+    }
 }
 
 int
@@ -1646,6 +1693,8 @@ main(int argc, const char *const *argv)
     test_section_mouse_bindings_collisions();
     test_section_text_bindings();
     test_binding_ownership();
+    test_invalid_font_in_list();
+    test_single_character_line();
     test_section_environment();
     test_section_tweak();
     log_deinit();

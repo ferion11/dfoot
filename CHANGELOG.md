@@ -144,7 +144,12 @@ Based on foot 1.29.0.
 * Crash when a `pipe-*` or text binding has an invalid key.
 * Crash when there is more than one space between the key combinations
   of a binding.
-* Memory leak when a `pipe-*` or text binding is set to `none`.
+* Use after free when a `pipe-*` or text binding with several key
+  combinations is redefined, or set to `none`.
+* Out-of-bounds read when a line of the configuration has a single
+  character.
+* Memory leaks when a `pipe-*` or text binding is set to `none`, and
+  when a list of fonts has an invalid one.
 
 
 ## 1.29.0
