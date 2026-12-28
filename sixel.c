@@ -1206,6 +1206,10 @@ sixel_unhook(struct terminal *term)
         term->sixel.pos.row -= rows_to_trim * term->sixel.pan;
     }
 
+    /* Graphical newlines are counted beyond the maximum height as well,
+     * but the text cursor must stay within the image */
+    term->sixel.pos.row = min(term->sixel.pos.row, term->sixel.image.height);
+
     int pixel_row_idx = 0;
     int pixel_rows_left = term->sixel.image.height;
     const int stride = term->sixel.image.width * sizeof(uint32_t);
@@ -1231,10 +1235,15 @@ sixel_unhook(struct terminal *term)
      * When scrolling is enabled, we always allow the entire sixel to
      * be emitted.
      *
-     * When disabled, only the number of screen rows may be used. */
+     * When disabled, only the number of screen rows may be used. This
+     * is also the case below the scrolling region, where linefeeds
+     * don't scroll. */
     int rows_avail = do_scroll
         ? (term->sixel.image.height + term->cell_height - 1) / term->cell_height
         : term->scroll_region.end;
+
+    if (do_scroll && term->grid->cursor.point.row >= term->scroll_region.end)
+        rows_avail = min(rows_avail, term->rows - term->grid->cursor.point.row);
 
     /* Initial sixel coordinates */
     int start_row = do_scroll ? term->grid->cursor.point.row : 0;
@@ -1270,10 +1279,12 @@ sixel_unhook(struct terminal *term)
         } else {
             xassert(free_image_data);
             img_data = xmalloc(height * stride);
-            memcpy(
-                img_data,
-                &((uint8_t *)term->sixel.image.data)[pixel_row_idx * stride],
-                height * stride);
+            if (width > 0) {
+                memcpy(
+                    img_data,
+                    &((uint8_t *)term->sixel.image.data)[pixel_row_idx * stride],
+                    height * stride);
+            }
         }
 
         struct sixel image = {
@@ -1378,25 +1389,33 @@ sixel_unhook(struct terminal *term)
 
         }
 
-        _sixel_overwrite_by_rectangle(
-            term, image.pos.row, image.pos.col, image.rows, image.cols,
-            &image.original.pix, &image.opaque);
+        const int emitted_rows = image.rows;
 
-        if (image.original.data != pixman_image_get_data(image.original.pix)) {
-            image.original.data = pixman_image_get_data(image.original.pix);
-            image.original.width = pixman_image_get_width(image.original.pix);
-            image.original.height = pixman_image_get_height(image.original.pix);
-            image.cols = (image.original.width + image.cell_width - 1) / image.cell_width;
-            image.rows = (image.original.height + image.cell_height - 1) / image.cell_height;
-            sixel_invalidate_cache(&image);
+        if (width == 0) {
+            /* Only graphical newlines: moves the cursor, but there is
+             * no image */
+            sixel_destroy(&image);
+        } else {
+            _sixel_overwrite_by_rectangle(
+                term, image.pos.row, image.pos.col, image.rows, image.cols,
+                &image.original.pix, &image.opaque);
+
+            if (image.original.data != pixman_image_get_data(image.original.pix)) {
+                image.original.data = pixman_image_get_data(image.original.pix);
+                image.original.width = pixman_image_get_width(image.original.pix);
+                image.original.height = pixman_image_get_height(image.original.pix);
+                image.cols = (image.original.width + image.cell_width - 1) / image.cell_width;
+                image.rows = (image.original.height + image.cell_height - 1) / image.cell_height;
+                sixel_invalidate_cache(&image);
+            }
+
+            sixel_insert(term, image);
         }
-
-        sixel_insert(term, image);
 
         if (do_scroll)
             start_row = term->grid->cursor.point.row;
         else
-            start_row -= image.rows;
+            start_row += emitted_rows;
     }
 
     if (free_image_data)
@@ -1475,7 +1494,8 @@ resize_horizontally(struct terminal *term, int new_width_mutable)
          n < end;
          n += new_width, o += old_width)
     {
-        memcpy(n, o, old_width * sizeof(uint32_t));
+        if (old_width > 0)
+            memcpy(n, o, old_width * sizeof(uint32_t));
         memset_u32(&n[old_width], bg, new_width - old_width);
     }
 
@@ -1633,7 +1653,8 @@ resize(struct terminal *term, int new_width_mutable, int new_height_mutable)
              n < end;
              n += new_width, o += old_width)
         {
-            memcpy(n, o, old_width * sizeof(uint32_t));
+            if (old_width > 0)
+                memcpy(n, o, old_width * sizeof(uint32_t));
             memset_u32(&n[old_width], bg, new_width - old_width);
         }
         free(old_data);
@@ -1737,11 +1758,10 @@ sixel_add_one_ar_11(struct terminal *term, uint8_t c)
     int width = term->sixel.image.width;
 
     if (unlikely(col >= width)) {
-        resize_horizontally(term, col + count);
+        resize_horizontally(term, col + 1);
         width = term->sixel.image.width;
-        count = min(count, max(width - col, 0));
 
-        if (unlikely(count == 0))
+        if (unlikely(col >= width))
             return;
     }
 
@@ -1941,8 +1961,9 @@ decgra(struct terminal *term, uint8_t c)
          *
          * [^1]: i.e. it's a NOP if the sixel is transparent
          */
-        if (ph >= term->sixel.image.height && pv >= term->sixel.image.width &&
-            ph <= term->sixel.max_height && pv <= term->sixel.max_width)
+        if (ph > 0 &&
+            ph >= term->sixel.image.width && pv >= term->sixel.image.height &&
+            ph <= term->sixel.max_width && pv <= term->sixel.max_height)
         {
             /*
              * TODO: always resize to a multiple of 6*pan?
@@ -2053,9 +2074,9 @@ decgci(struct terminal *term, uint8_t c)
 
         if (nparams > 4) {
             unsigned format = term->sixel.params[1];
-            int c1 = term->sixel.params[2];
-            int c2 = term->sixel.params[3];
-            int c3 = term->sixel.params[4];
+            unsigned c1 = term->sixel.params[2];
+            unsigned c2 = term->sixel.params[3];
+            unsigned c3 = term->sixel.params[4];
 
             switch (format) {
             case 1: { /* HLS */

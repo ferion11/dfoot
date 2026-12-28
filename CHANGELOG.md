@@ -106,6 +106,28 @@ on.
 * Pasting into the scrollback search, and leaving it before the data
   has been received.
 * Writes to closed file descriptors when terminated with several tabs.
+* Sixel: heap corruption when the raster attributes were given more than
+  once, or after a graphical newline, with a size smaller than the image.
+* Sixel: crash with images taller than the maximum height (10000 pixels
+  by default).
+* Sixel: crash when an image is emitted below the scrolling region.
+* Sixel: images without raster attributes, and with a 1:1 aspect ratio,
+  were padded with background colored columns.
+* Sixel: with sixel scrolling disabled, images crossing the end of the
+  scrollback buffer had their lower part misplaced.
+* Crash when moving the mouse with the button pressed, if the text where
+  it was pressed has been erased from the scrollback in the meantime.
+* Crash when the terminal is reset with text selected in the alternate
+  screen.
+* Out-of-bounds read when resizing the window, with a wide character cut
+  at the last column (auto-wrap disabled).
+* Cursor moved up by a linefeed, in origin mode, when a resize had left it
+  below the scrolling region.
+* OSC-10/11/etc: colors with more than four digits per component are
+  ignored, instead of setting an arbitrary color.
+* Memory leak for each OSC-9 and OSC-777 notification not shown because
+  the window is focused.
+* Build with `-Db_pgo=generate`.
 
 ## [0.1.0] - 2026-12-28
 

@@ -671,6 +671,20 @@ reflow_range_start(struct row_range *range, enum row_range_type type,
     }
 }
 
+/*
+ * Wide characters that don't fit in the new grid are reduced to a single
+ * cell, which may already be part of the previous range.
+ */
+static void
+drop_last_range_if_overlapping(struct row_ranges *ranges, enum row_range_type type)
+{
+    if (ranges->count > 1 &&
+        ranges->v[ranges->count - 2].end >= ranges->v[ranges->count - 1].start)
+    {
+        range_delete(ranges, type, ranges->count - 1);
+    }
+}
+
 static void
 reflow_range_end(struct row_range *range, enum row_range_type type,
                  struct row *new_row, int new_col_idx)
@@ -704,6 +718,8 @@ reflow_range_end(struct row_range *range, enum row_range_type type,
     }
 
     new_range->end = new_col_idx;
+
+    drop_last_range_if_overlapping(ranges, type);
 }
 
 static struct row *
@@ -763,6 +779,7 @@ _line_wrap(struct grid *old_grid, struct row **new_grid, struct row *row,
             ensure_row_has_extra_data(new_row);
             range_append(&new_row->extra->uri_ranges, 0, -1,
                          ROW_RANGE_URI, &range->data);
+            drop_last_range_if_overlapping(&extra->uri_ranges, ROW_RANGE_URI);
         }
     }
 
@@ -779,6 +796,7 @@ _line_wrap(struct grid *old_grid, struct row **new_grid, struct row *row,
             ensure_row_has_extra_data(new_row);
             range_append(&new_row->extra->underline_ranges, 0, -1,
                          ROW_RANGE_UNDERLINE, &range->data);
+            drop_last_range_if_overlapping(&extra->underline_ranges, ROW_RANGE_UNDERLINE);
         }
     }
 
@@ -828,7 +846,7 @@ grid_resize_and_reflow(
     struct grid *grid, const struct terminal *term, int new_rows, int new_cols,
     int old_screen_rows, int new_screen_rows,
     size_t tracking_points_count,
-    struct coord *const _tracking_points[static tracking_points_count])
+    struct coord *const _tracking_points[])
 {
 #if defined(TIME_REFLOW) && TIME_REFLOW
     struct timespec start;
@@ -1028,6 +1046,9 @@ grid_resize_and_reflow(
                    SPACER value */
                 width = (old + 1)->wc - CELL_SPACER + 1;
             }
+
+            /* Without auto-wrap, characters are cut at the last column */
+            width = min(width, old_cols - c);
 
             /*
              * Check if character fits, if not, emit spacers, and push

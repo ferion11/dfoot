@@ -357,7 +357,6 @@ selection_find_word_boundary_left(const struct terminal *term, struct coord *pos
     char32_t c = r->cells[pos->col].wc;
 
     while (c >= CELL_SPACER) {
-        xassert(pos->col > 0);
         if (pos->col == 0)
             return;
         pos->col--;
@@ -402,7 +401,6 @@ selection_find_word_boundary_left(const struct terminal *term, struct coord *pos
 
         c = row->cells[next_col].wc;
         while (c >= CELL_SPACER) {
-            xassert(next_col > 0);
             if (--next_col < 0)
                 return;
             c = row->cells[next_col].wc;
@@ -446,7 +444,6 @@ selection_find_word_boundary_right(const struct terminal *term, struct coord *po
     char32_t c = r->cells[pos->col].wc;
 
     while (c >= CELL_SPACER) {
-        xassert(pos->col > 0);
         if (pos->col == 0)
             return;
         pos->col--;
@@ -1069,8 +1066,8 @@ set_pivot_point_for_block_and_char_wise(struct terminal *term,
         if (cell->wc < CELL_SPACER)
             break;
 
-        /* Multi-column chars don't cross rows */
-        xassert(pivot_start->col > 0);
+        /* Multi-column chars don't cross rows, but one that doesn't fit
+         * leaves a row with only spacers */
         if (pivot_start->col == 0)
             break;
 
@@ -1094,7 +1091,8 @@ set_pivot_point_for_block_and_char_wise(struct terminal *term,
             keep_going = wc >= CELL_SPACER;
 
             if (pivot_end->col == 0) {
-                if (pivot_end->row - term->grid->view <= 0)
+                if (pivot_end->row - term->grid->view <= 0 ||
+                    term->grid->rows[(pivot_end->row - 1) & (term->grid->num_rows - 1)] == NULL)
                     break;
                 pivot_end->col = term->cols - 1;
                 pivot_end->row--;
@@ -1111,7 +1109,8 @@ set_pivot_point_for_block_and_char_wise(struct terminal *term,
             keep_going = wc >= CELL_SPACER;
 
             if (pivot_start->col >= term->cols - 1) {
-                if (pivot_start->row - term->grid->view >= term->rows - 1)
+                if (pivot_start->row - term->grid->view >= term->rows - 1 ||
+                    term->grid->rows[(pivot_start->row + 1) & (term->grid->num_rows - 1)] == NULL)
                     break;
                 pivot_start->col = 0;
                 pivot_start->row++;
@@ -1136,6 +1135,15 @@ selection_update(struct terminal *term, int col, int row)
         return;
 
     xassert(term->grid->view + row != -1);
+
+    const int start_row = term->selection.coords.start.row & (term->grid->num_rows - 1);
+    if (unlikely(term->grid->rows[start_row] == NULL)) {
+        /* The row has been scrolled out, or erased, since the mouse
+         * button was pressed. This is handled elsewhere for selections
+         * that have an end point. */
+        selection_cancel(term);
+        return;
+    }
 
     struct coord new_start = term->selection.coords.start;
     struct coord new_end = {col, term->grid->view + row};
@@ -1262,16 +1270,27 @@ selection_update(struct terminal *term, int col, int row)
     const struct row *row_start = term->grid->rows[start_row_idx];
     const struct row *row_end = term->grid->rows[end_row_idx];
 
+    if (unlikely(row_start == NULL || row_end == NULL)) {
+        /* The pivot isn't always within the selected range. Thus, it may
+         * have been scrolled out without canceling the selection */
+        selection_cancel(term);
+        return;
+    }
+
     /*
      * Don't allow leading/trailing pad cells in the selection. Pull
      * the start/endpoint that is inside the pad region into the
      * multi-cell character, and then let the next step below move it
      * to the beginning of the multi-cell character.
      */
-    while (unlikely(row_start->cells[new_start.col].wc == CELL_SPACER)) {
+    while (unlikely(row_start->cells[new_start.col].wc == CELL_SPACER) &&
+           new_start.col > 0)
+    {
         new_start.col--;
     }
-    while (unlikely(row_end->cells[new_end.col].wc == CELL_SPACER)) {
+    while (unlikely(row_end->cells[new_end.col].wc == CELL_SPACER) &&
+           new_end.col > 0)
+    {
         new_end.col--;
     }
 

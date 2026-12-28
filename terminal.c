@@ -1939,6 +1939,7 @@ term_destroy(struct terminal *term)
 
     urls_reset(term);
 
+    free(term->vt.dcs.data);
     free(term->vt.osc.data);
     free(term->vt.osc8.uri);
 
@@ -2224,8 +2225,8 @@ term_reset(struct terminal *term, bool hard)
     };
 
     if (term->grid == &term->alt) {
-        term->grid = &term->normal;
         selection_cancel(term);
+        term->grid = &term->normal;
     }
 
     term->meta.esc_prefix = true;
@@ -3047,9 +3048,9 @@ void
 term_cursor_up(struct terminal *term, int count)
 {
     int top = term->origin == ORIGIN_ABSOLUTE ? 0 : term->scroll_region.start;
-    xassert(term->grid->cursor.point.row >= top);
 
-    int move_amount = min(term->grid->cursor.point.row - top, count);
+    /* A resize may leave the cursor outside the scrolling region */
+    int move_amount = max(min(term->grid->cursor.point.row - top, count), 0);
     term_cursor_to(term, term->grid->cursor.point.row - move_amount, term->grid->cursor.point.col);
 }
 
@@ -3057,9 +3058,9 @@ void
 term_cursor_down(struct terminal *term, int count)
 {
     int bottom = term->origin == ORIGIN_ABSOLUTE ? term->rows : term->scroll_region.end;
-    xassert(bottom >= term->grid->cursor.point.row);
 
-    int move_amount = min(bottom - term->grid->cursor.point.row - 1, count);
+    /* A resize may leave the cursor outside the scrolling region */
+    int move_amount = max(min(bottom - term->grid->cursor.point.row - 1, count), 0);
     term_cursor_to(term, term->grid->cursor.point.row + move_amount, term->grid->cursor.point.col);
 }
 

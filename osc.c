@@ -320,7 +320,8 @@ parse_legacy_color(const char *string, uint32_t *color, bool *_have_alpha,
     string++;
     const size_t len = strlen(string);
 
-    if (len % 3 != 0)
+    /* 1-4 digits per component */
+    if (len == 0 || len > 3 * 4 || len % 3 != 0)
         return false;
 
     const int digits = len / 3;
@@ -396,7 +397,7 @@ parse_rgb(const char *string, uint32_t *color, bool *_have_alpha,
 
     for (size_t i = 0; i < (have_alpha ? 4 : 3); i++) {
         for (rgb[i] = 0, digits[i] = 0;
-             len > 0 && *string != '/';
+             len > 0 && *string != '/' && digits[i] <= 4;
              len--, string++, digits[i]++)
         {
             char c = *string;
@@ -408,6 +409,10 @@ parse_rgb(const char *string, uint32_t *color, bool *_have_alpha,
                 rgb[i] |= c >= '0' && c <= '9' ? c - '0' :
                     c >= 'a' && c <= 'f' ? c - 'a' + 10 : c - 'A' + 10;
         }
+
+        /* 1-4 digits per component */
+        if (digits[i] > 4)
+            return false;
 
         if (i >= (have_alpha ? 3 : 2))
             break;
@@ -568,12 +573,16 @@ osc_notify(struct terminal *term, char *string)
     if (msg != NULL)
         msgdup = xstrdup(msg);
 
-    notify_notify(term, &(struct notification){
+    struct notification notif = {
         .title = xstrdup(title),
         .body = msgdup,
         .expire_time = -1,
         .focus = true,
-    });
+    };
+    notify_notify(term, &notif);
+
+    /* Frees what notify_notify() didn't take ownership of */
+    notify_free(term, &notif);
 }
 
 IGNORE_WARNING("-Wpedantic")
