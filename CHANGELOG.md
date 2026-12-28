@@ -4,7 +4,7 @@ dfoot's versions are listed as `[X.Y.Z]`. Those without brackets, from 1.29.0
 down, are the releases of [foot](https://codeberg.org/dnkl/foot) it is based
 on.
 
-* [Unreleased](#unreleased)
+* [0.1.0](#010---2026-12-28)
 * [1.29.0](#1-29-0)
 * [1.28.0](#1-28-0)
 * [1.27.0](#1-27-0)
@@ -76,7 +76,7 @@ on.
 * [1.2.0](#1-2-0)
 
 
-## [Unreleased]
+## [0.1.0] - 2026-12-28
 
 Based on foot 1.29.0.
 
@@ -86,17 +86,16 @@ Based on foot 1.29.0.
   `tab-close` (default `Control+Shift+w`), `tab-next` (default
   `Control+Next`), `tab-prev` (default `Control+Prior`), and
   `tab-goto-1` .. `tab-goto-9` (default `Control+1` .. `Control+9`),
-  `tab-move-left` (default
-  `Control+Shift+Prior`), `tab-move-right` (default
-  `Control+Shift+Next`), `tab-rename`, and (unbound by default)
-  `tab-first`, `tab-last`, `tab-last-used` (toggle between the two
-  most recently used tabs), `tab-move-first`, `tab-move-last`,
-  `tab-close-left`, `tab-close-right` and `tab-close-others`. A tab bar is shown when a
-  window has more than one tab; click to switch tab, drag to move it,
-  double-click to rename, middle-click to close, and scroll to cycle
-  tabs. A window
-  can have at most 9 tabs. Background tabs that ring the bell, or send
-  a desktop notification, are marked in the tab bar.
+  `tab-move-left` (default `Control+Shift+Prior`), `tab-move-right`
+  (default `Control+Shift+Next`), `tab-rename`, and (unbound by
+  default) `tab-first`, `tab-last`, `tab-last-used` (toggle between
+  the two most recently used tabs), `tab-move-first`, `tab-move-last`,
+  `tab-close-left`, `tab-close-right` and `tab-close-others`. A tab
+  bar is shown when a window has more than one tab; click to switch
+  tab, drag to move it, double-click to rename, middle-click to close,
+  and scroll to cycle tabs. A window can have at most 9 tabs.
+  Background tabs that ring the bell, or send a desktop notification,
+  are marked in the tab bar.
 * Scrollbar: `scrollback.scrollbar=never|auto|always` (default
   `never`), and `scrollback.scrollbar-width`. Drag or click the
   scrollbar to scroll.
@@ -137,7 +136,6 @@ Based on foot 1.29.0.
 * The `quit` key binding, and closing the window, now closes all tabs
   in the window.
 * Only Linux is supported.
-
 
 ### Fixed
 
